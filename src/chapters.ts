@@ -79,8 +79,8 @@ export class ChapterList {
     });
   }
 
-  /** Opens the list at the part or section that is playing, if any. */
-  show(current: string): void {
+  /** Opens the list at the part or section that is playing, if any. `back` says where closing it leads. */
+  show(current: string, back: string): void {
     if (!this.pictured) {
       this.pictured = true;
       this.dialog.querySelectorAll('canvas').forEach((canvas) => {
@@ -92,6 +92,7 @@ export class ChapterList {
       if (a.dataset.id === current) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     }
+    document.getElementById('back-label')!.textContent = back;
     this.dialog.showModal();
     (this.links.find((a) => a.dataset.id === current) ?? this.links[0]).focus();
   }

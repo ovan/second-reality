@@ -42,7 +42,7 @@ async function visit({ from, to }) {
       // Whether the legend covers the picture or leaves its side of the window.
       const overlap = () => {
         const [keys, screen, stage] = ['keys', 'screen', 'stage'].map((id) => document.getElementById(id).getBoundingClientRect());
-        const items = [...document.querySelectorAll('#keys > span')].map((e) => e.getBoundingClientRect());
+        const items = [...document.querySelectorAll('#keys > *')].map((e) => e.getBoundingClientRect());
         return keys.top < screen.bottom || items.some((r) => r.left < stage.left || r.right > stage.right);
       };
       const sideways = [...p.querySelectorAll('pre')].map((e) => e.scrollWidth - e.clientWidth);
@@ -57,6 +57,20 @@ async function visit({ from, to }) {
     await sleep(1200);
     await space();
     for (let i = 0; i < 100 && !(await panel()).title; i++) await sleep(100);
+    await space();
+    await sleep(500);
+
+    // Without the notes the picture fills the window, down to the legend.
+    await space();
+    await press('e', 'KeyE', 69, 'e');
+    for (const size of SIZES) {
+      await resize(size);
+      await sleep(80);
+      if ((await panel()).keys) fail(`notes hidden, ${size.join('x')}: the legend covers the picture`);
+      if (shots && !from) await shoot(path.join(shots, `hidden-${size[1]}.png`));
+    }
+    await resize(SIZES[0]);
+    await press('e', 'KeyE', 69, 'e');
     await space();
     await sleep(500);
 

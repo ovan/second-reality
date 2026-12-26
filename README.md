@@ -8,9 +8,9 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173
 
-The start page offers the demo with notes beside it (`Space`), the demo alone in
-full screen (`F`), a list of chapters to start from (`C`), or an interactive introduction to how a VGA card makes a
-picture (`I`, or `/intro.html`). It returns when the demo ends.
+The start page starts the demo (`Space`) with notes beside it or alone in full
+screen (`F` goes straight there), or from a chapter (`C`). It also leads to "How VGA
+graphics work", an interactive introduction (`I`, or `/intro.html`). It returns when the demo ends.
 
 The demo plays in full, about 16 minutes, in twenty parts: `alku`, `ships`, `boom`, `title`, `glenz`,
 `tunnel`, `techno`, `panic`, `forest`, `lens`, `plasma`, `cube`, `dots`,
@@ -21,7 +21,7 @@ URL options: `?part=techno` or `?part=techno.bars` (start from that part or sect
 chapter list has these links), `?order=18&row=56` (where
 the music starts), `?debug` (shows the overlay).
 Keys: `Space` pauses, resumes and replays, `←` and `→` step one frame (hold to
-scrub), `↑` and `↓` jump to the next and previous explained section, `C` opens the chapter list, `F` shows only the demo in full screen, `E` toggles the explanations, `D` the overlay, `Esc` skips to the next part.
+scrub), `↑` and `↓` jump to the next and previous explained section, `C` opens the chapter list, `F` shows only the demo in full screen, `E` toggles the explanations, `Q` goes back to the start page, `D` the overlay, `Esc` skips to the next part.
 
 ## Layout
 

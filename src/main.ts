@@ -22,7 +22,8 @@ const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const hud = document.getElementById('hud') as HTMLDivElement;
 const landing = document.getElementById('landing') as HTMLDivElement;
 const startButton = document.getElementById('start') as HTMLButtonElement;
-const fullButton = document.getElementById('start-full') as HTMLButtonElement;
+const fullMode = document.querySelector('#mode [value=full]') as HTMLInputElement;
+const quitButton = document.getElementById('quit') as HTMLButtonElement;
 const chapterButton = document.getElementById('start-chapter') as HTMLButtonElement;
 const status = document.getElementById('status') as HTMLParagraphElement;
 const keys = document.getElementById('keys') as HTMLDivElement;
@@ -119,15 +120,18 @@ function showKeys(): void {
   hideKeys = window.setTimeout(() => document.body.classList.remove('active'), 2500);
 }
 addEventListener('pointermove', showKeys);
+addEventListener('pointerdown', showKeys);
 
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   showKeys();
   if (e.code === 'Space') {
+    // On the start page a focused button or link keeps its own use of Space.
+    if (state !== 'running' && (e.target as HTMLElement).closest('button, a')) return;
     e.preventDefault(); // no page scroll, no button activation
     if (e.repeat) return;
     if (state === 'running') setPaused(!paused);
-    else launch(document.activeElement === fullButton);
+    else launch();
   } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state === 'running') {
     e.preventDefault();
     setPaused(true);
@@ -142,8 +146,11 @@ addEventListener('keydown', (e) => {
   } else if (e.key === 'd' || e.key === 'D') {
     hud.classList.toggle('hidden');
   } else if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
-    if (state === 'running') setWatching(!watching);
-    else launch(true);
+    if (state === 'running') return setWatching(!watching);
+    fullMode.checked = true;
+    launch();
+  } else if ((e.key === 'q' || e.key === 'Q') && !watching) {
+    quit();
   } else if ((e.key === 'i' || e.key === 'I') && (state === 'idle' || state === 'ended')) {
     document.getElementById('intro')!.click();
   } else if ((e.key === 'e' || e.key === 'E') && state === 'running') {
@@ -187,7 +194,7 @@ function landed(): void {
 // The list holds the demo still while it is open, by stopping the clock it runs on.
 const chapters = new ChapterList(
   (id) => {
-    if (state !== 'running') return launch(false, id);
+    if (state !== 'running') return launch(id);
     jumpTo(id);
     if (!paused) void player?.ctx.resume();
   },
@@ -198,8 +205,9 @@ const chapters = new ChapterList(
 
 function openChapters(): void {
   if (state === 'loading') return;
-  if (state === 'running') void player?.ctx.suspend();
-  chapters.show(state === 'running' ? (player?.dis.phase ?? '') : '');
+  if (state !== 'running') return chapters.show('', 'Start page');
+  void player?.ctx.suspend();
+  chapters.show(player?.dis.phase ?? '', 'Back to the demo');
 }
 chapterButton.addEventListener('click', openChapters);
 
@@ -207,13 +215,14 @@ const startsFrom = START === TIMELINE[0].id ? '' : `Starts from: ${[TIMELINE[ent
 status.textContent = startsFrom;
 void drawLogo(document.getElementById('logo') as HTMLCanvasElement);
 
-startButton.addEventListener('click', () => launch(false));
-fullButton.addEventListener('click', () => launch(true));
+startButton.addEventListener('click', () => launch());
+quitButton.addEventListener('click', quit);
 
-/** Starts the demo, alone in full screen or with the notes beside it. */
-function launch(full: boolean, from = START): void {
+/** Starts the demo the way the start page is set to: with notes, or alone in full screen. */
+function launch(from = START): void {
   if (state === 'loading' || state === 'running') return;
-  (document.activeElement as HTMLElement | null)?.blur(); // Space means the first choice again next time
+  const full = fullMode.checked;
+  (document.activeElement as HTMLElement | null)?.blur()
   // Before anything is loaded: browsers allow full screen only right after a key or click.
   setWatching(full);
   panel.toggle(!full);
@@ -233,6 +242,26 @@ function startAt(id: string): void {
   if (id !== entry.id) runner.seekPhase(id);
 }
 
+/** Leaves the demo for the start page. */
+function quit(): void {
+  if (state !== 'running') return;
+  setWatching(false);
+  paused = false;
+  stepped = false;
+  pendingSteps = 0;
+  panel.setDetailed(false);
+  showLanding('idle');
+}
+
+function showLanding(next: 'idle' | 'ended'): void {
+  state = next;
+  player?.music.stop();
+  status.textContent = startsFrom;
+  landing.classList.add('again');
+  landing.classList.remove('hidden');
+  updateKeys();
+}
+
 async function play(from: string): Promise<void> {
   state = 'loading';
   status.textContent = 'Loading...';
@@ -245,6 +274,7 @@ async function play(from: string): Promise<void> {
       player = { ctx, music, dis, runner: new Runner(music, dis, vga) };
       requestAnimationFrame(loop);
     }
+    void player.ctx.resume(); // suspended if the demo was left while paused
     startAt(from);
     player.music.play(player.runner.time);
   } catch (e) {
@@ -278,14 +308,7 @@ function loop(): void {
     const now = music.now();
     if (now !== null) runner.update(now);
     if (music.outdated) music.seek(runner.time);
-    if (!runner.part) {
-      state = 'ended';
-      music.stop();
-      status.textContent = startsFrom;
-      landing.classList.add('again');
-      landing.classList.remove('hidden');
-      updateKeys();
-    }
+    if (!runner.part) showLanding('ended');
   }
   presenter.present(vga, !paused);
   panel.update(vga, dis);

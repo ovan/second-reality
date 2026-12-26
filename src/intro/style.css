@@ -9,12 +9,14 @@ a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 p { margin: 0; }
 
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 28px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+header { display: flex; align-items: baseline; gap: 28px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
 #chapters { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #chapters a { color: var(--dim); text-decoration: none; }
 #chapters a:hover { color: var(--ink); }
 #chapters a[aria-current] { color: var(--amber); }
-#leave { white-space: nowrap; }
+#leave { white-space: nowrap; text-decoration: none; }
+#leave:hover { text-decoration: underline; }
+#topic { margin-left: auto; color: var(--dim); white-space: nowrap; }
 
 main { flex: 1; display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); padding-top: clamp(16px, 3.2vh, 36px); }
 h1 { margin: 0 0 10px; font-size: clamp(25px, 2.1vw, 34px); line-height: 1.15; font-weight: 650; letter-spacing: -0.015em; text-wrap: balance; }
@@ -60,7 +62,9 @@ footer { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: spac
   .side { display: contents; }
   .controls { order: 1; }
   .kinds { gap: 24px; }
-  header { flex-direction: column-reverse; gap: 10px; }
+  header { flex-wrap: wrap; gap: 10px; }
+  #leave { padding: 6px 0; }
+  #chapters { order: 1; flex-basis: 100%; }
 }
 
 .plain:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
