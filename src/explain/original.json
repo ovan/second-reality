@@ -1,4 +1,24 @@
 {
+  "alku.titles": {
+    "file": "ALKU/MAIN.C",
+    "text": "palette2[y+0]=(fade2[y+0]=palette[0x1*3+0])*63+palette[y%(64*3)+0]*(63-palette[0x1*3+0])>>6;\npalette2[y+1]=(fade2[y+1]=palette[0x1*3+1])*63+palette[y%(64*3)+1]*(63-palette[0x1*3+1])>>6;\npalette2[y+2]=(fade2[y+2]=palette[0x1*3+2])*63+palette[y%(64*3)+2]*(63-palette[0x1*3+2])>>6;\n\nfor(a=192;a<768;a++) palette[a]=palette[a-192];"
+  },
+  "alku.scroll": {
+    "file": "ALKU/MAIN.C",
+    "text": "cop_start=a/4+p*88; cop_scrl=(a&3)*2;\n\nif((a&3)==0)\n    {\n    outline(MK_FP(FP_SEG(hzpic),FP_OFF(hzpic)+(a/4+86)*4+784), MK_FP(0x0a000,(a/4+86)+176*50));\n    outline(MK_FP(FP_SEG(hzpic),FP_OFF(hzpic)+(a/4+86)*4+784), MK_FP(0x0a000,(a/4+86)+176*50+88));\n    }\na+=1; p^=1;"
+  },
+  "alku.credits": {
+    "file": "ALKU/ASMYT.ASM",
+    "text": "REPT    20\nadd    si, 4d\nmov    bx, [si-4]\ncmp    bx, -1\nje    @@l2\nmov    ax, [si-2]\nxor    [es:bx+di], al\nENDM"
+  },
+  "ships.background": {
+    "file": "VISU/C/U2A.C",
+    "text": "memcpy(scene0+16+192*3,bg+16,64*3);\nbg2=halloc(16384,4);\nfor(u=z=0;z<4;z++)\n{\n    for(y=0;y<200;y++)\n    {\n        for(x=z;x<320;x+=4)\n        {\n            a=bg[16+768+x+y*320];\n            bg2[u++]=a;"
+  },
+  "boom.film": {
+    "file": "PAM/ANIM.C",
+    "text": "while(cnt<64000)\n    {\n    if(*p1!=*p2)\n        {\n        for(a=1;*p1==*(p1+a) && *(p1+a)!=*(p2+a) && a<120 && cnt+a<64000;a++);\n        fputc(a,out);\n        fputc(*p1,out);\n        p1+=a; p2+=a; cnt+=a;\n        }\n    else    {\n        for(a=1;*(p1+a)==*(p2+a) && a<120 && cnt+a<64000;a++);\n        fputc(-a,out);"
+  },
   "title.fade": {
     "file": "BEG/BEG.C",
     "text": "for(c=0;c<=128;c++)\n{\n    for(a=0;a<768-3;a++) pal2[a]=((128-c)*63+palette[a]*c)/128;\n    dis_waitb();\n    setpalarea(pal2,0,254);"

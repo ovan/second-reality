@@ -1,6 +1,8 @@
 // The two code excerpts for a phase. Ours is cut out of the running source at
 // build time, between "// @code <id>" and "// @end", so it cannot go stale.
 
+import alkuSource from '../parts/alku/index.ts?raw';
+import boomSource from '../parts/boom/index.ts?raw';
 import citySource from '../parts/city/index.ts?raw';
 import comanSource from '../parts/coman/index.ts?raw';
 import cubeSource from '../parts/cube/index.ts?raw';
@@ -18,6 +20,8 @@ import tunnelSource from '../parts/tunnel/index.ts?raw';
 import waterSource from '../parts/water/index.ts?raw';
 import engineSource from '../visu/engine.ts?raw';
 import sceneSource from '../visu/scene.ts?raw';
+import showSource from '../visu/show.ts?raw';
+import shipsSource from '../parts/ships/index.ts?raw';
 import original from './original.json';
 
 export interface Excerpt {
@@ -45,7 +49,11 @@ const OURS: Record<string, [string, string][]> = {
     ['src/parts/city/index.ts', citySource],
     ['src/visu/engine.ts', engineSource],
     ['src/visu/scene.ts', sceneSource],
+    ['src/visu/show.ts', showSource],
   ],
+  alku: [['src/parts/alku/index.ts', alkuSource]],
+  ships: [['src/parts/ships/index.ts', shipsSource]],
+  boom: [['src/parts/boom/index.ts', boomSource]],
   jelly: [['src/parts/jelly/index.ts', jellySource]],
   forest: [['src/parts/forest/index.ts', forestSource]],
 };

@@ -1,7 +1,6 @@
 # Plan: the rest of the demo
 
-15 of 22 parts are done: the title picture, everything set to MUSIC1, and the
-city flight. Everything set to
+18 of 22 parts are done: everything up to and including the city flight. Everything set to
 MUSIC1 comes first, then the intro and ending, which share a 3D engine and
 need a second song.
 

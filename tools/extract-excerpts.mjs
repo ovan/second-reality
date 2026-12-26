@@ -8,6 +8,11 @@ import path from 'node:path';
 
 const root = path.resolve(process.argv[2] ?? 'reference/SecondReality');
 const spec = {
+  'alku.titles': ['ALKU/MAIN.C', ['else if(y<128*3)', 'palette2[y+0]=(fade2[y+0]', 'palette2[y+2]=(fade2[y+2]'], ['fade2[y+2]=palette[0x3*3+2]', 'for(a=192;a<768;a++)', 'for(a=192;a<768;a++)']],
+  'alku.scroll': ['ALKU/MAIN.C', ['if(mode==1) ascrolltext', 'cop_start=a/4+p*88;', 'a+=1; p^=1;']],
+  'alku.credits': ['ALKU/ASMYT.ASM', ['@@l3:', 'REPT 20', 'ENDM']],
+  'ships.background': ['VISU/C/U2A.C', ['scene0=scenem=readfile(tmpname);', 'memcpy(scene0+16+192*3,bg+16,64*3);', 'bg2[u++]=a;']],
+  'boom.film': ['PAM/ANIM.C', ['while((ftell(out)&15)!=0)', 'while(cnt<64000)', 'fputc(-a,out);']],
   'title.fade': ['BEG/BEG.C', ['lineblit(', 'for(c=0;c<=128;c++)', 'setpalarea(pal2,0,254);']],
   'glenz.floor': ['GLENZ/MAIN.C', ['yy=0; ya=0;', 'y=yy/16;', 'if(y2!=y1)'], ['memset(pd,0,320);', 'for(c=0,ry=y1;', 'memcpy(pd,fcrow[c/256],320);']],
   'glenz.bounce': ['GLENZ/MAIN.C', ['if(frame<640+70)', 'yposa+=31;', 'jelloa=0;'], ['else if(ypos<-2800)', 'yscale=xscale=', 'jelloa-=a;']],

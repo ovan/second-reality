@@ -45,6 +45,8 @@ try {
     return h.update(JSON.stringify(rest)).digest('hex');
   };
 
+  music.select(TIMELINE[0].song);
+
   // Normal playback, one frame at a time.
   const t0 = music.timeOf(TIMELINE[0].order, TIMELINE[0].row);
   runner.start(parts, t0);
@@ -52,7 +54,7 @@ try {
   const cues = {};
   const starts = [];
   let phase = '';
-  let song = '';
+  let song = TIMELINE[0].song + ' ';
   let slowest = 0;
   while (true) {
     const before = performance.now();

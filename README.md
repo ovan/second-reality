@@ -8,9 +8,9 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173, click or press Space to start
 
-Plays fourteen consecutive parts: `title`, `glenz`, `tunnel`, `techno`, `panic`,
-`forest`, `lens`, `plasma`, `cube`, `dots`, `water`, `coman`, `jelly`,
-`city`. The rest is planned in `PLAN.md`.
+Plays seventeen consecutive parts: `alku`, `ships`, `boom`, `title`, `glenz`,
+`tunnel`, `techno`, `panic`, `forest`, `lens`, `plasma`, `cube`, `dots`,
+`water`, `coman`, `jelly`, `city`. The rest is planned in `PLAN.md`.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
 the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).

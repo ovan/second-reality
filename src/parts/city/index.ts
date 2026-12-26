@@ -9,26 +9,15 @@
 import type { Dis } from '../../core/dis';
 import type { Part, PartRun } from '../../core/runner';
 import type { Vga } from '../../core/vga';
-import { Engine, locate, seenFrom, type Report, type Target } from '../../visu/engine';
+import { Engine, type Target } from '../../visu/engine';
 import { Scene, SceneData } from '../../visu/scene';
+import { drawScene, type SceneProbe } from '../../visu/show';
 import { loadAsset } from '../assets';
 
 const PAGE = 0x4000;
 const [TOP, BOTTOM] = [25, 174];
 /** Color of the sky. */
 const BLACK = 255;
-
-/** What the explanation views draw. */
-export interface CityProbe {
-  palette: Uint8Array;
-  report: Report;
-  /** The objects of the last picture, the furthest first. */
-  objects: { name: string; middle: { x: number; y: number; z: number }; depth: number }[];
-  /** Bytes read from the recording up to each picture. */
-  bytes: number[];
-  picture: number;
-  pictures: number;
-}
 
 let data: SceneData | null = null;
 
@@ -46,10 +35,10 @@ function whiteFrame(vga: Vga, start: number): void {
 }
 
 function* run(d: SceneData, dis: Dis, vga: Vga): PartRun {
-  const probe: CityProbe = {
+  const probe: SceneProbe = {
     palette: d.palette, report: { drawn: [], hidden: [] }, objects: [], bytes: [0], picture: 0, pictures: 1801,
   };
-  dis.probe.city = probe;
+  dis.probe.scene = probe;
   dis.mark('city.path');
 
   // Colors 1 to 253 turn white, whatever they are.
@@ -84,7 +73,6 @@ function* run(d: SceneData, dis: Dis, vga: Vga): PartRun {
   const scene = new Scene(d);
   const engine = new Engine();
   engine.setWindow(0, 319, TOP, BOTTOM, 512, 9999999);
-  engine.report = probe.report;
   let page = 0;
   for (let picture = 1; !dis.exit(); picture++) {
     scene.step();
@@ -102,24 +90,12 @@ function* run(d: SceneData, dis: Dis, vga: Vga): PartRun {
     if (dis.replaying <= 10 || picture > probe.pictures - 6) {
       const target: Target = { planes: vga.planes, start: page * PAGE };
       for (const p of vga.planes) p.fill(BLACK, target.start, target.start + 200 * 80);
-      probe.report.drawn = [];
-      probe.report.hidden = [];
-      engine.setView(scene.fov);
-      const visible = scene.objects.filter((o) => o.on).map((o) => {
-        const seen = seenFrom(scene.camera, o.place);
-        const { name, orders } = o.shape;
-        const middle = locate(o.shape, orders[0].vertex, seen);
-        let depth = middle.z;
-        if (name[1] === '_') depth = 1000000000; // the ground, always first
+      drawScene(engine, scene, target, probe, (name, depth) => {
+        if (name.startsWith('_')) return 1000000000; // the ground, always first
         // For a while the spaceship is always drawn last, in front of it all.
-        if (picture > 900 && picture < 1100 && name.startsWith('s01', 1)) depth = 1;
-        return { shape: o.shape, name: name.slice(1, -1), seen, middle, depth };
+        if (picture > 900 && picture < 1100 && name.startsWith('s01')) return 1;
+        return depth;
       });
-      // @code city.scene
-      visible.sort((a, b) => b.depth - a.depth); // the furthest first
-      visible.forEach((o, i) => engine.draw(o.shape, o.seen, target, i));
-      // @end
-      probe.objects = visible;
     }
     vga.start = page * PAGE;
     yield;

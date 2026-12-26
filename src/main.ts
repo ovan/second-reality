@@ -165,7 +165,7 @@ async function play(): Promise<void> {
       player = { ctx, music, dis, runner: new Runner(music, dis, vga) };
       requestAnimationFrame(loop);
     }
-    player.music.select(TIMELINE[first].song ?? SONGS[0]);
+    player.music.select(TIMELINE[first].song);
     const startTime = player.music.timeOf(startOrder, startRow);
     player.runner.start(parts, startTime);
     player.music.play(startTime);

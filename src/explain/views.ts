@@ -54,7 +54,10 @@ export type ViewSpec =
   | { kind: 'painting' }
   | { kind: 'above' }
   | { kind: 'outlines' }
-  | { kind: 'shades' };
+  | { kind: 'shades' }
+  | { kind: 'textbits' }
+  | { kind: 'textedges' }
+  | { kind: 'film' };
 
 export interface View {
   el: HTMLElement;
@@ -1160,7 +1163,7 @@ function recordingView(): View {
   return {
     el: fig.el,
     update(_vga, dis) {
-      const p = dis.probe.city;
+      const p = dis.probe.scene;
       if (!p) return;
       const { ctx } = fig;
       ctx.fillStyle = '#000';
@@ -1200,7 +1203,7 @@ function paintingView(): View {
   return {
     el,
     update(_vga, dis) {
-      const p = dis.probe.city;
+      const p = dis.probe.scene;
       if (!p) return;
       const lut = rgbPixels(p.palette).slice();
       lut[255] = BLACK_PX;
@@ -1224,7 +1227,7 @@ function aboveView(): View {
   return {
     el: fig.el,
     update(_vga, dis) {
-      const p = dis.probe.city;
+      const p = dis.probe.scene;
       if (!p) return;
       const { ctx } = fig;
       ctx.fillStyle = '#000';
@@ -1252,7 +1255,7 @@ function outlinesView(): View {
   return {
     el: fig.el,
     update(_vga, dis) {
-      const p = dis.probe.city;
+      const p = dis.probe.scene;
       if (!p) return;
       const { ctx } = fig;
       ctx.fillStyle = '#000';
@@ -1277,7 +1280,7 @@ function shadesView(): View {
   return {
     el: fig.el,
     update(_vga, dis) {
-      const p = dis.probe.city;
+      const p = dis.probe.scene;
       if (!p) return;
       screen.clear(0);
       for (const side of p.report.drawn) {
@@ -1285,6 +1288,74 @@ function shadesView(): View {
         fill(lit, { planes: screen.planes, start: 0 });
       }
       screen.show(fig, lut);
+    },
+  };
+}
+
+/** The color numbers on screen while the opening titles run. */
+function titleScreen(vga: Vga): Uint8Array {
+  const out = new Uint8Array(320 * 400);
+  if (vga.height === 400) vga.render(out);
+  return out;
+}
+
+/** The two parts of every pixel of the opening titles. */
+function textBitsView(): View {
+  const picture = new Figure('Bits 0 to 5: the picture', 320, 400);
+  const text = new Figure('Bits 6 and 7: the text', 320, 400);
+  return {
+    el: row(picture, text),
+    update(vga) {
+      const lut = dacPixels(vga);
+      titleScreen(vga).forEach((c, i) => {
+        picture.px[i] = lut[c & 63];
+        text.px[i] = gray((c >> 6) * 85);
+      });
+      picture.flush();
+      text.flush();
+    },
+  };
+}
+
+/** The text with the pixels that flip when it moves by 2 pixels. */
+function textEdgesView(): View {
+  const fig = new Figure('', 320, 200);
+  return {
+    el: fig.el,
+    update(vga) {
+      const screen = titleScreen(vga);
+      let count = 0;
+      // The middle half of the screen, where the credits are.
+      for (let y = 0; y < 200; y++) {
+        for (let x = 0; x < 320; x++) {
+          const i = (y + 130) * 320 + x;
+          const flips = x > 1 && ((screen[i] ^ screen[i - 2]) & 0xc0) !== 0;
+          if (flips) count++;
+          fig.px[y * 320 + x] = flips ? AMBER_PX : gray((screen[i] >> 6) * 40);
+        }
+      }
+      fig.label = `Edges to flip per step: ${count} pixels`;
+      fig.flush();
+    },
+  };
+}
+
+/** The pixels a film picture consists of, over the picture itself. */
+function filmView(): View {
+  const fig = new Figure('', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const p = dis.probe.film;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      let count = 0;
+      for (let i = 0; i < 64000; i++) {
+        if (p.written[i]) count++;
+        fig.px[i] = p.written[i] ? AMBER_PX : dim(lut[vga.planes[i & 3][p.page + (i >> 2)]]);
+      }
+      fig.label = `Picture ${p.picture}: ${Math.round(count / 640)}% of the pixels, ${Math.round(p.bytes / 1024)} KB`;
+      fig.flush();
     },
   };
 }
@@ -1332,5 +1403,8 @@ export function createView(spec: ViewSpec): View {
     case 'above': return aboveView();
     case 'outlines': return outlinesView();
     case 'shades': return shadesView();
+    case 'textbits': return textBitsView();
+    case 'textedges': return textEdgesView();
+    case 'film': return filmView();
   }
 }

@@ -452,6 +452,7 @@ function* run({ sin1024, sine, floor }: Data, dis: Dis, vga: Vga): PartRun {
 
 export const glenz: Part = {
   name: 'Glenz',
+  music: { song: 'music1', order: 0 },
   async load() {
     if (data) return;
     const [sin1024, sine, floor] = await Promise.all(

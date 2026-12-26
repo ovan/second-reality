@@ -1,8 +1,8 @@
 // Title picture (part 4 of Second Reality): the logo fades in from white.
 // Ported from reference/SecondReality/BEG/BEG.C.
 //
-// It ends the intro: the explosion before it leaves a white screen. MUSIC1
-// starts right after it, and the picture stays until Glenz wipes it away.
+// It ends the intro: the explosion before it leaves a white screen. Then MUSIC1
+// starts, and the picture stays until Glenz wipes it away.
 
 import type { Dis } from '../../core/dis';
 import type { Part, PartRun } from '../../core/runner';

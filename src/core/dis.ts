@@ -1,4 +1,4 @@
-import type { CityProbe } from '../parts/city';
+import type { FilmProbe } from '../parts/boom';
 import type { ComanProbe } from '../parts/coman';
 import type { CubeProbe } from '../parts/cube';
 import type { DotsProbe } from '../parts/dots';
@@ -6,8 +6,12 @@ import type { GlenzProbe } from '../parts/glenz';
 import type { JellyProbe } from '../parts/jelly';
 import type { LensProbe, RotoProbe } from '../parts/lens';
 import type { PlasmaProbe } from '../parts/plasma';
+import type { SceneProbe } from '../visu/show';
 import type { Music } from './music';
 import { FRAME_RATE } from './vga';
+
+/** Order * 256 + row. */
+const SYNC_POINTS = [0x200, 0x300, 0x32f, 0x42f, 0x52f, 0x62f, 0x72f, 0x82f, 0x900, 0xd00];
 
 /** Text scrolled through address tables: the flat text, the three tables, the one drawn last, a column to follow. */
 export interface ScrollProbe {
@@ -37,7 +41,8 @@ export interface Probe {
   glenz: GlenzProbe | null;
   coman: ComanProbe | null;
   jelly: JellyProbe | null;
-  city: CityProbe | null;
+  scene: SceneProbe | null;
+  film: FilmProbe | null;
 }
 
 // The "Demo Interrupt Server" API (reference/SecondReality/DIS/DIS.H) that
@@ -62,7 +67,7 @@ export class Dis {
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
     plasma: null, cube: null, water: null, dots: null, glenz: null, coman: null, jelly: null,
-    city: null,
+    scene: null, film: null,
   };
 
   constructor(private readonly music: Music) {}
@@ -115,6 +120,15 @@ export class Dis {
     if (z === 1) return Math.max(row - 64, -32);
     if (z === 2) return row < 32 ? row : -32;
     return -32;
+  }
+
+  /**
+   * dis_sync(): how many of ten positions in the intro's music have been passed
+   * (ordersync1 in DIS/DISINT.ASM). They are the cues of the opening titles.
+   */
+  sync(): number {
+    const now = this.music.order * 256 + this.music.row;
+    return SYNC_POINTS.filter((p) => now > p).length;
   }
 
   getmframe(): number {

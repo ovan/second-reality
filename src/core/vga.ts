@@ -12,7 +12,8 @@ export const SCREEN_WIDTH = 320;
 /** Refresh rate of the 320x200/400 modes, which the demo was timed to. */
 export const FRAME_RATE = 70;
 
-const NO_SPLIT = 1023;
+/** A line compare that is never reached. */
+export const NO_SPLIT = 1023;
 
 export class Vga {
   readonly planes: Uint8Array[] = [0, 1, 2, 3].map(() => new Uint8Array(0x10000));

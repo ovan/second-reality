@@ -27,11 +27,56 @@ const LEVELS: ViewSpec = {
 };
 
 export const NOTES: Record<string, Note> = {
+  'alku.titles': {
+    title: 'Letters that start out invisible',
+    still: 1250, // the first title is fully faded in
+    line: 'The text is there before you see it.',
+    text: 'A pixel has eight bits here: six for the picture and two for the text, three shades of soft edges. The titles are drawn while the text shades have the same colors as the picture behind them, so nothing shows. Then only the palette changes, and the letters fade in and out.',
+    music: 'Titles just after orders 2 and 3, and at order 3, row 48',
+    cue: (row) => row === 1 || row === 48,
+    views: [{ kind: 'textbits' }],
+  },
+  'alku.scroll': {
+    title: 'A window sliding over a wide picture',
+    still: 300,
+    line: 'Nothing moves but the window.',
+    text: 'Video memory holds a picture wider than the screen, twice, side by side. Moving the start address shows another part of it: whole bytes move it by 4 pixels, and a second register does the rest. New columns are added just out of sight. The view jumps between the two copies with every step.',
+    music: 'Starts at order 4, row 48',
+    cue: (row) => row === 48,
+    views: [{ kind: 'memory', title: 'Video memory: two copies, visible part outlined', stride: 176, rows: 372, aspect: '704 / 420' }],
+  },
+  'alku.credits': {
+    title: 'Standing still by moving',
+    still: 160, // the first credit is fully faded in
+    line: 'Amber: all that has to change.',
+    text: 'The picture under the text slides, so to stay in place on screen the text has to move in memory. Redrawing it would be slow. But when text moves by two pixels only its edges change, so those are listed once and flipped on every step. It happens in the copy that is not on screen.',
+    music: 'Each credit waits for row 48 of the order before',
+    cue: (row) => row === 48,
+    views: [{ kind: 'textedges' }, { kind: 'textbits' }],
+  },
+  'ships.background': {
+    title: 'Real 3D in front of a picture',
+    still: 1000, // the ships only come 12 seconds later
+    line: 'The horizon is copied back every frame.',
+    text: 'The ships are the first real 3D in the demo, drawn by the engine that later flies through the city. Every frame starts with a fresh copy of the horizon, and the ships are painted on top. They share one palette: 192 colors for the ships, the last 64 for the horizon.',
+    music: 'The ships come at order 11, row 47',
+    cue: (row) => row === 47,
+    views: [{ kind: 'outlines' }, { kind: 'spectrum' }],
+  },
+  'boom.film': {
+    title: 'A film of changes',
+    still: 60,
+    line: 'Amber: pixels stored for this picture.',
+    text: 'The explosion was calculated in advance and is played like a film: 40 pictures in under three seconds. Each is stored as runs of pixels to skip and runs of one color to draw. Two pages take turns, so each picture is compared with the one before the last. The palette adds the flash and the fade to white.',
+    music: 'Starts at order 13, row 1',
+    cue: (row) => row === 1,
+    views: [{ kind: 'film' }],
+  },
   'title.fade': {
     title: 'Fading in from white',
     line: 'The picture is complete from the start.',
     text: 'All 128,000 pixels are drawn while every color is white, so nothing can be seen. Then each color moves a 128th of the way to its real value per frame. The screen shows nothing but palette changes; the pixels are never touched again.',
-    music: 'Ends the intro, before this music starts',
+    music: 'Ends the intro. The next song starts after it',
     views: [{ kind: 'spectrum' }],
   },
   'glenz.floor': {
