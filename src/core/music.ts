@@ -5,6 +5,8 @@
 // so a given frame always sees the same music position. now() says what time
 // the audio has reached.
 
+import { FRAME_RATE } from './vga';
+
 interface ChiptunePlayer {
   gain: GainNode;
   onInitialized(handler: () => void): void;
@@ -41,6 +43,9 @@ export class Music {
   private song: Song | null = null;
   private audible: Song | null = null;
   private seekTime = 0;
+  /** How much later than the player's own clock says: it starts over when a song loops. */
+  private lap = 0;
+  private stopping = 0;
   /** Audio context time of the last seek. */
   private seekedAt = 0;
   /** Song time minus audio context time, or null until the audio is running. */
@@ -53,10 +58,11 @@ export class Music {
     player.onProgress((p) => {
       // Skip reports from before a seek: the audio cannot be behind the target,
       // nor further past it than the time since.
-      const past = p.pos - this.seekTime;
+      const pos = p.pos + this.lap;
+      const past = pos - this.seekTime;
       if (this.offset === null && (past < -0.05 || past > ctx.currentTime - this.seekedAt + 0.05)) return;
       // Messages only ever arrive late, so the largest offset is the best one.
-      this.offset = Math.max(this.offset ?? -Infinity, p.pos - ctx.currentTime);
+      this.offset = Math.max(this.offset ?? -Infinity, pos - ctx.currentTime);
     });
     player.onError((e) => console.error('music error', e));
   }
@@ -64,7 +70,7 @@ export class Music {
   static async create(ctx: AudioContext): Promise<Music> {
     const url = `${import.meta.env.BASE_URL}vendor/chiptune3/chiptune3.js`;
     const mod = await import(/* @vite-ignore */ new URL(url, location.href).href);
-    const player: ChiptunePlayer = new mod.ChiptuneJsPlayer({ context: ctx, repeatCount: 0 });
+    const player: ChiptunePlayer = new mod.ChiptuneJsPlayer({ context: ctx, repeatCount: -1 });
     await new Promise<void>((resolve) => player.onInitialized(resolve));
     player.gain.connect(ctx.destination);
     return new Music(ctx, player);
@@ -145,10 +151,13 @@ export class Music {
    */
   seek(seconds: number): void {
     if (!this.song) throw new Error('music: load() first');
+    clearTimeout(this.stopping);
+    this.player.gain.gain.cancelScheduledValues(0).setValueAtTime(1, this.ctx.currentTime);
     if (this.outdated) this.player.play(this.song.data);
     this.audible = this.song;
     const [time, order, row] = this.rowAt(seconds + 0.029);
     this.seekTime = time;
+    this.lap = time - this.timeOf(order, row);
     this.seekedAt = this.ctx.currentTime;
     this.offset = null;
     this.player.setOrderRow(order - this.song.firstOrder, row);
@@ -171,8 +180,14 @@ export class Music {
     return rows[lo];
   }
 
+  /** Fades out in 64 frames, as the loader does (fademusic in MAIN/U2.ASM). */
   stop(): void {
-    this.player.stop();
+    const { gain } = this.player.gain;
+    const seconds = 64 / FRAME_RATE;
+    gain.setValueAtTime(1, this.ctx.currentTime);
+    gain.linearRampToValueAtTime(0, this.ctx.currentTime + seconds);
+    clearTimeout(this.stopping);
+    this.stopping = window.setTimeout(() => this.player.stop(), seconds * 1000 + 50);
   }
 
   /**

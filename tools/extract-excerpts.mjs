@@ -63,6 +63,14 @@ const spec = {
   'city.project': ['VISU/ACALC.ASM', ['_calc_project PROC FAR', 'imul ds:_projmuly', 'add eax,ds:_projaddy'], ['mov es:[di+pvlist_y],ax ;store Y', 'mov eax,ds:_projmulx', 'add eax,ds:_projaddx']],
   'city.sides': ['VISU/ADRAW.ASM', ['checkculling PROC NEAR', 'movsx eax,word ptr es:[di+nlist_x]', 'cmc']],
   'city.light': ['VISU/ADRAW.ASM', ['normallight PROC NEAR', 'mov ax,es:[di+nlist_x]', 'add ax,128']],
+  'endlogo.rows': ['END/READP.C', ['les di,dest', 'l1: mov al,ds:[si]', 'jb l1']],
+  'credits.split': ['CREDITS/TWEAK.ASM', ['PROC C tw_setsplit', 'mov al, 18h', 'out dx, ax ; 8th bit']],
+  'credits.slide': ['CREDITS/MAIN.C', ['tw_putpixel(400+x', 'for(y=200*128;', 'tw_setstart('], ['for(a=0;a<200', 'for(y=0,v=0;', 'tw_setstart(']],
+  'credits.lines': ['CREDITS/TWEAK.ASM', ['PROC tw_putpixel', 'mov bx, [x]', 'out dx, ax'], ['; select plane', 'mov bx, [x]', 'mov [es:bx], cl']],
+  'greetings.ring': ['ENDSCRL/MAIN.C', ['memset(scanbuf', 'outport(0x3c4,0x0102)', 'outport(0x3c4,0x0102)'], ['memset(scanbuf', 'yscrl=(yscrl+1)%401;', 'setstart(']],
+  'greetings.planes': ['ENDSCRL/MAIN.C', ['memset(scanbuf', 'for(a=0,x=tstart;', 'scanbuf[3][x/8]^=m;']],
+  'greetings.script': ['ENDSCRL/MAIN.C', ['static int line=0;', 'if(line==0)', 'tstart=(639-tstart)/2;']],
+  'greetings.loader': ['MAIN/U2.ASM', ['@@skip6b:', 'mov si,OFFSET exe2021', 'mov si,OFFSET exe23'], ['partexecute PROC NEAR', 'call ctrldown', 'call execute']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');

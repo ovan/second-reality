@@ -6,8 +6,9 @@
 //
 // MUSIC0.S3M holds several pieces in one order list, and the demo starts it in
 // the middle for the ending. Given a first order, the output only has the
-// orders from there to the next end mark, so that it is a normal song. The
-// sync table keeps the original order numbers and says where it starts.
+// orders from there to the next end mark, so that it is a normal song. Jumps to
+// an order (command B, which the ending loops with) are moved along. The sync
+// table keeps the original order numbers and says where it starts.
 //
 // Format notes (found by disassembling the STMIK.300 player, row decoder at
 // code offset 0x4555 of its OMF code segment):
@@ -74,6 +75,7 @@ function parsePattern(buf, start, len, patIndex) {
       need(2);
       ev.cmd = buf[start + i];
       ev.info = buf[start + i + 1];
+      ev.infoAt = start + i + 1;
       i += 2;
     }
     events.push(ev);
@@ -139,6 +141,9 @@ function main() {
     const end = orders.indexOf(0xff, firstOrder);
     const piece = orders.slice(firstOrder, end < 0 ? ordNum : end);
     for (let i = 0; i < ordNum; i++) buf[0x60 + i] = piece[i] ?? 0xff;
+    for (const p of new Set(piece)) {
+      for (const ev of patterns[p] ?? []) if (ev.cmd === 2) buf[ev.infoAt] -= firstOrder;
+    }
   }
 
   fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });

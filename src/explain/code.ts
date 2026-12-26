@@ -5,19 +5,24 @@ import alkuSource from '../parts/alku/index.ts?raw';
 import boomSource from '../parts/boom/index.ts?raw';
 import citySource from '../parts/city/index.ts?raw';
 import comanSource from '../parts/coman/index.ts?raw';
+import creditsSource from '../parts/credits/index.ts?raw';
 import cubeSource from '../parts/cube/index.ts?raw';
 import dotsSource from '../parts/dots/index.ts?raw';
+import endlogoSource from '../parts/endlogo/index.ts?raw';
 import forestSource from '../parts/forest/index.ts?raw';
 import glenzSource from '../parts/glenz/index.ts?raw';
+import greetingsSource from '../parts/greetings/index.ts?raw';
 import jellySource from '../parts/jelly/index.ts?raw';
 import lensSource from '../parts/lens/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
 import plasmaSource from '../parts/plasma/index.ts?raw';
 import copperSource from '../parts/plasma/copper.ts?raw';
+import pictureSource from '../parts/techno/data.ts?raw';
 import technoSource from '../parts/techno/index.ts?raw';
 import titleSource from '../parts/title/index.ts?raw';
 import tunnelSource from '../parts/tunnel/index.ts?raw';
 import waterSource from '../parts/water/index.ts?raw';
+import runnerSource from '../core/runner.ts?raw';
 import engineSource from '../visu/engine.ts?raw';
 import sceneSource from '../visu/scene.ts?raw';
 import showSource from '../visu/show.ts?raw';
@@ -56,6 +61,15 @@ const OURS: Record<string, [string, string][]> = {
   boom: [['src/parts/boom/index.ts', boomSource]],
   jelly: [['src/parts/jelly/index.ts', jellySource]],
   forest: [['src/parts/forest/index.ts', forestSource]],
+  endlogo: [
+    ['src/parts/endlogo/index.ts', endlogoSource],
+    ['src/parts/techno/data.ts', pictureSource],
+  ],
+  credits: [['src/parts/credits/index.ts', creditsSource]],
+  greetings: [
+    ['src/parts/greetings/index.ts', greetingsSource],
+    ['src/core/runner.ts', runnerSource],
+  ],
 };
 
 export function originalCode(phase: string): Excerpt | null {

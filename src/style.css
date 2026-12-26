@@ -66,6 +66,17 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 .swatch-cell { flex: 1; text-align: center; font-size: 13px; color: var(--dim); }
 .swatch { height: 36px; outline: 1px solid var(--line); }
 
+.script { padding: 8px 12px; background: #0b0a0a; outline: 1px solid var(--line); font: 13px/1.55 ui-monospace, Menlo, monospace; color: var(--dim); }
+.script > div { white-space: pre; overflow: hidden; }
+.script span { margin-left: 2em; font-family: system-ui, sans-serif; opacity: 0.7; }
+.script .now { color: var(--amber); }
+.programs { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(10, auto); grid-auto-flow: column; gap: 3px 20px; font-size: 12px; line-height: 17px; }
+.programs > div { display: grid; grid-template-columns: 6.6em 1fr 2em; gap: 6px; align-items: center; }
+.programs i { display: block; height: 7px; background: var(--dim); }
+.programs b { color: var(--dim); font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.programs .now { color: var(--amber); }
+.programs .now i { background: var(--amber); }
+
 .music { margin-top: auto; padding-top: 8px; }
 .music-line { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; margin-bottom: 6px; }
 .music-line span:last-child { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }

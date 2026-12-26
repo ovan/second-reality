@@ -132,12 +132,14 @@ export class Runner {
     this.runFrame();
   }
 
+  // @code greetings.loader
   /** Runs the part to its next frame. If it ends, the next one starts at once. */
   private runFrame(): void {
     while (this.run?.next(1).done) this.enter(this.index + 1);
     const { phase } = this.dis;
     if (this.run && phase && phase !== this.sections.at(-1)?.phase) this.sections.push({ frame: this.frame, phase });
   }
+  // @end
 
   private enter(index: number): void {
     const vga = this.vga.save();

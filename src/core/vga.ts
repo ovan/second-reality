@@ -8,6 +8,7 @@ export type VgaMode =
   | 'unchained256' // Mode X: 256 colors, pixel x lives in plane x & 3
   | 'chained256'; // mode 13h: linear 320x200, one byte per pixel
 
+/** All modes but the greetings' are 320 pixels wide. */
 export const SCREEN_WIDTH = 320;
 /** Refresh rate of the 320x200/400 modes, which the demo was timed to. */
 export const FRAME_RATE = 70;
@@ -23,7 +24,10 @@ export class Vga {
   readonly dac = new Uint8Array(768);
 
   mode: VgaMode = 'chained256';
+  width = SCREEN_WIDTH;
   height = 200;
+  /** Lines shown for each row in memory (CRTC maximum scan line + 1). */
+  rowLines = 1;
   /** Bytes per scanline in video memory (CRTC offset register, in bytes). */
   rowBytes = 40;
   /** CRTC start address in bytes. */
@@ -35,6 +39,8 @@ export class Vga {
    * which splits the screen in two. Off the screen by default.
    */
   split = NO_SPLIT;
+  /** Below the split, ignore pan (bit 5 of the attribute mode register). */
+  splitStill = false;
   /**
    * Not a VGA register. When a part changes these every other frame to
    * make the eye mix two pictures, this holds the other setting, so that the
@@ -44,15 +50,18 @@ export class Vga {
   /** Sequencer map mask: which planes writes go to. */
   mapMask = 15;
 
-  setMode(mode: VgaMode, height = 200): void {
+  setMode(mode: VgaMode, height = 200, width = SCREEN_WIDTH): void {
     this.mode = mode;
+    this.width = width;
     this.height = height;
+    this.rowLines = 1;
+    this.splitStill = false;
     this.start = 0;
     this.pan = 0;
     this.split = NO_SPLIT;
     this.flicker = null;
     this.mapMask = 15;
-    this.rowBytes = mode === 'planar16' ? 40 : 80;
+    this.rowBytes = mode === 'planar16' ? width / 8 : 80;
     for (const p of this.planes) p.fill(0);
     this.linear.fill(0);
   }
@@ -61,10 +70,10 @@ export class Vga {
   save(): () => void {
     const memory = [...this.planes, this.linear, this.dac];
     const copies = memory.map((m) => m.slice());
-    const { mode, height, rowBytes, start, pan, split, flicker, mapMask } = this;
+    const { mode, width, height, rowLines, rowBytes, start, pan, split, splitStill, flicker, mapMask } = this;
     return () => {
       memory.forEach((m, i) => m.set(copies[i]));
-      Object.assign(this, { mode, height, rowBytes, start, pan, split, flicker, mapMask });
+      Object.assign(this, { mode, width, height, rowLines, rowBytes, start, pan, split, splitStill, flicker, mapMask });
     };
   }
 
@@ -100,19 +109,26 @@ export class Vga {
 
   /** Address of the first byte shown on a line. */
   private lineStart(y: number): number {
-    return y > this.split ? (y - this.split - 1) * this.rowBytes : this.start + y * this.rowBytes;
+    const row = (line: number) => Math.floor(line / this.rowLines) * this.rowBytes;
+    return y > this.split ? row(y - this.split - 1) : this.start + row(y);
   }
 
-  /** Renders the visible 320 x height window as palette indices into out. */
+  /** The pan setting that a line is shown with. */
+  private linePan(y: number): number {
+    return this.splitStill && y > this.split ? 0 : this.pan & 7;
+  }
+
+  /** Renders the visible width x height window as palette indices into out. */
   render(out: Uint8Array): void {
-    const h = this.height;
+    const { width: w, height: h } = this;
     const [p0, p1, p2, p3] = this.planes;
     if (this.mode === 'planar16') {
       for (let y = 0; y < h; y++) {
         const base = this.lineStart(y);
-        const o = y * SCREEN_WIDTH;
-        for (let sx = 0; sx < SCREEN_WIDTH; sx++) {
-          const px = sx + (this.pan & 7);
+        const o = y * w;
+        const pan = this.linePan(y);
+        for (let sx = 0; sx < w; sx++) {
+          const px = sx + pan;
           const a = (base + (px >> 3)) & 0xffff;
           const m = 0x80 >> (px & 7);
           out[o + sx] =
@@ -121,11 +137,11 @@ export class Vga {
       }
     } else if (this.mode === 'unchained256') {
       // In 256-color modes the pel panning value counts half pixels.
-      const shift = (this.pan & 7) >> 1;
       for (let y = 0; y < h; y++) {
         const base = this.lineStart(y);
-        const o = y * SCREEN_WIDTH;
-        for (let sx = 0; sx < SCREEN_WIDTH; sx++) {
+        const shift = this.linePan(y) >> 1;
+        const o = y * w;
+        for (let sx = 0; sx < w; sx++) {
           const px = sx + shift;
           out[o + sx] = this.planes[px & 3][(base + (px >> 2)) & 0xffff];
         }

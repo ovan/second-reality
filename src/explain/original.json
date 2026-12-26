@@ -218,5 +218,37 @@
   "city.light": {
     "file": "VISU/ADRAW.ASM",
     "text": "mov    ax,es:[di+nlist_x]\nimul    cs:newlight[0]\nmov    bp,ax\nmov    cx,dx\nmov    ax,es:[di+nlist_y]\nimul    cs:newlight[2]\nadd    bp,ax\nadc    cx,dx\nmov    ax,es:[di+nlist_z]\nimul    cs:newlight[4]\nadd    ax,bp\nadc    dx,cx\nmov    ax,dx\nsar    ax,2*unitshr-7-16\nadd    ax,128"
+  },
+  "endlogo.rows": {
+    "file": "END/READP.C",
+    "text": "l1:    mov    al,ds:[si]\n    inc    si\n    or    al,al\n    jns    l2\n    mov    ah,al\n    and    ah,7fh\n    mov    al,ds:[si]\n    inc    si\nl4:    mov    es:[di],al\n    inc    di\n    dec    ah\n    jnz    l4\n    cmp    si,cx\n    jb    l1"
+  },
+  "credits.split": {
+    "file": "CREDITS/TWEAK.ASM",
+    "text": "mov    al, 18h  ; linecompare\nmov    ah, [Byte start]\nout    dx, ax\nmov    al, 07h\nmov    ah, [Byte start+1]\nshl    ah, 4d\nand    ah, 10h\nor    ah, 0fh\nout    dx, ax  ; 8th bit"
+  },
+  "credits.slide": {
+    "file": "CREDITS/MAIN.C",
+    "text": "for(y=200*128;y>0;y=y*12L/13)\n    {\n    dis_waitb();\n    tw_setsplit(y/128+200);\n    yy=320-y/80;\n    for(a=0;a<10000;a++);\n    tw_setstart(160*200+(yy/4));\n\nfor(y=0,v=0;y<128*200;y=y+v,v+=15)\n    {\n    dis_waitb();\n    tw_setsplit(y/128+200);\n    yy=320+y/80;\n    for(a=0;a<10000;a++);\n    tw_setstart(160*200+(yy/4));"
+  },
+  "credits.lines": {
+    "file": "CREDITS/TWEAK.ASM",
+    "text": "mov     bx, [x]\nand     bx, 03h\nmov    ah, [cs:planetau+bx]\nmov    al, 02h\nout     dx, ax  ; select plane\n\nmov     bx, [x]\nshr     bx, 2\nmov    ax, [y]\nshl    ax, 4\nadd     bx, ax\nshl    ax, 2\nadd    bx, ax\n\nmov cx, [color]\nmov    [es:bx], cl"
+  },
+  "greetings.ring": {
+    "file": "ENDSCRL/MAIN.C",
+    "text": "outport(0x3c4,0x0102); memcpy(MK_FP(0x0a000,80*yscrl),scanbuf[0],80); memcpy(MK_FP(0x0a000,80*(yscrl+401)),scanbuf[0],80);\n\nyscrl=(yscrl+1)%401;\nline=(line+1)%FONAY;\nsetstart(yscrl*80+80*1);"
+  },
+  "greetings.planes": {
+    "file": "ENDSCRL/MAIN.C",
+    "text": "for(a=0,x=tstart;a<chars;a++,x+=2) for(b=0;b<fonaw[textline[a]];b++,x++)\n    {\n    m=mtau[x&7];\n    if(font[line][fonap[textline[a]]+b]&1)\n        scanbuf[0][x/8]^=m;\n    if(font[line][fonap[textline[a]]+b]&2)\n        scanbuf[1][x/8]^=m;\n    if(font[line][fonap[textline[a]]+b]&4)\n        scanbuf[2][x/8]^=m;\n    if(font[line][fonap[textline[a]]+b]&8)\n        scanbuf[3][x/8]^=m;"
+  },
+  "greetings.script": {
+    "file": "ENDSCRL/MAIN.C",
+    "text": "if(line==0)\n    {\n    for(a=0,tstart=0,chars=0;*tptr!='\\n';a++,chars++)\n        {\n        textline[a]=*tptr;\n        tstart+=fonaw[*tptr++]+2;\n        }\n    textline[a]=*tptr++; tstart=(639-tstart)/2;"
+  },
+  "greetings.loader": {
+    "file": "MAIN/U2.ASM",
+    "text": "    mov     si,OFFSET exe2021\n    call    partexecute\n    mov     si,OFFSET exe22\n    call    partexecute\ncmp    cs:looping,0\njne    @@skipp6\n    mov     si,OFFSET exe23\n\ncall    ctrldown\njc      @@skip\nmov     ax,cs\nmov     ds,ax\ncall    execute"
   }
 }

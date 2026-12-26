@@ -38,10 +38,10 @@ try {
   const dis = new Dis(music);
   const runner = new Runner(music, dis, vga);
   const state = () => {
-    const h = createHash('md5');
+    const h = createHash('sha256');
     for (const m of [...vga.planes, vga.linear, vga.dac]) h.update(m);
-    const { mode, height, rowBytes, start, pan, split } = vga;
-    const rest = [runner.time, mode, height, rowBytes, start, pan, split, music.order, music.row, dis.getmframe(), dis.phase, runner.part?.name];
+    const { mode, width, height, rowLines, rowBytes, start, pan, split } = vga;
+    const rest = [runner.time, mode, width, height, rowLines, rowBytes, start, pan, split, music.order, music.row, dis.getmframe(), dis.phase, runner.part?.name];
     return h.update(JSON.stringify(rest)).digest('hex');
   };
 

@@ -57,7 +57,15 @@ export type ViewSpec =
   | { kind: 'shades' }
   | { kind: 'textbits' }
   | { kind: 'textedges' }
-  | { kind: 'film' };
+  | { kind: 'film' }
+  | { kind: 'packed' }
+  | { kind: 'halves' }
+  | { kind: 'ease' }
+  | { kind: 'hiddenlines' }
+  | { kind: 'ring' }
+  | { kind: 'scanline' }
+  | { kind: 'script' }
+  | { kind: 'programs' };
 
 export interface View {
   el: HTMLElement;
@@ -177,10 +185,10 @@ function placeWindow(box: HTMLElement, vga: Vga, from: number, stride: number, r
   const offset = vga.start - from;
   const x = (offset % stride) * perByte + (planar ? vga.pan & 7 : (vga.pan & 7) >> 1);
   const y = Math.floor(offset / stride);
-  const h = (vga.height * vga.rowBytes) / stride;
+  const h = (vga.height * vga.rowBytes) / vga.rowLines / stride;
   box.style.left = `${(x / width) * 100}%`;
   box.style.top = `${(y / rows) * 100}%`;
-  box.style.width = `${(320 / width) * 100}%`;
+  box.style.width = `${(vga.width / width) * 100}%`;
   box.style.height = `${(h / rows) * 100}%`;
 }
 
@@ -1360,6 +1368,246 @@ function filmView(): View {
   };
 }
 
+/** Which pixels of the end logo are stored as runs, and how long each row is. */
+function packedView(): View {
+  const runs = new Figure('Amber: stored as runs', 320, 400);
+  const bars = new Figure('Bytes in each row', 320, 400);
+  return {
+    el: row(runs, bars),
+    update(vga, dis) {
+      const p = dis.probe.packed;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      for (let y = 0; y < 400; y++) {
+        for (let x = 0; x < 320; x++) {
+          const i = y * 320 + x;
+          const color = lut[vga.planes[x & 3][i >> 2]];
+          runs.px[i] = p.inRun[i] ? AMBER_PX : dim(color);
+          bars.px[i] = x < p.sizes[y] ? AMBER_PX : BLACK_PX;
+        }
+      }
+      runs.flush();
+      bars.flush();
+    },
+  };
+}
+
+/** The two pieces of video memory that share the screen in the credits. */
+function halvesView(): View {
+  const [STRIDE, ROWS] = [160, 100];
+  const upper = new Figure('Memory for the top of the screen', 640, ROWS, '16 / 5');
+  const lower = new Figure('Memory for the bottom, always from address 0', 640, ROWS, '16 / 5');
+  const boxes = [upper, lower].map((f) => {
+    const box = element('div', 'window');
+    f.frame.append(box);
+    return box;
+  });
+  const el = element('div', 'fig-stack');
+  el.append(upper.el, lower.el);
+  return {
+    el,
+    update(vga) {
+      if (vga.rowLines !== 2) return;
+      drawMemory(vga, STRIDE * 200, STRIDE, ROWS, upper.px);
+      drawMemory(vga, 0, STRIDE, ROWS, lower.px);
+      upper.flush();
+      lower.flush();
+      const x = (vga.start - STRIDE * 200) * 4 + (vga.pan >> 1);
+      const shown = Math.max(0, 399 - vga.split) / 2; // rows below the split
+      const place = (box: HTMLElement, left: number, rows: number) => {
+        box.style.cssText = `left: ${left / 6.4}%; top: 0; width: 50%; height: ${rows}%`;
+        box.hidden = rows === 0;
+      };
+      place(boxes[0], x, 100 - Math.max(0, shown - 100));
+      place(boxes[1], 0, Math.min(100, shown));
+    },
+  };
+}
+
+/** Where the picture and the names are over the time one screen takes. */
+function easeView(): View {
+  const [W, H] = [640, 260];
+  const fig = new Figure('', W, H, '640 / 260');
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.credits;
+      if (!p) return;
+      const { ctx } = fig;
+      const n = p.down.length;
+      const px = (i: number) => 10 + (i / (n - 1)) * (W - 20);
+      const curve = (values: number[], y: (v: number) => number, color: string) => {
+        ctx.beginPath();
+        values.forEach((v, i) => ctx.lineTo(px(i), y(v)));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = AMBER;
+        ctx.fillRect(px(p.frame) - 5, y(values[p.frame]) - 5, 10, 10);
+      };
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      curve(p.aside, (v) => 70 - (v / 320) * 58, '#d8d5cf');
+      curve(p.down, (v) => 160 + (v / 200) * 88, '#77746e');
+      fig.label = `Picture (top) is ${Math.abs(p.aside[p.frame])} pixels off center, names (bottom) ${p.down[p.frame]} lines down`;
+    },
+  };
+}
+
+/** Close to a line of the credits, with the font lines that never show. */
+function hiddenLinesView(): View {
+  const [W, H, LEFT] = [160, 32, 80];
+  const drawn = new Figure('Drawn. Amber lines land off screen', W, H, '25 / 3');
+  const shown = new Figure('Shown: the other lines, each twice', W, H, '25 / 3');
+  const el = element('div', 'fig-stack');
+  el.append(drawn.el, shown.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.credits;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      const top = 16 + (p.text[0]?.length ? 0 : 42);
+      const pixel = (x: number, y: number) => vga.planes[x & 3][(top + y) * 80 + ((LEFT + x) >> 2)];
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const v = pixel(x, y);
+          drawn.px[y * W + x] = y & 1 && v ? AMBER_PX : lut[v];
+          shown.px[y * W + x] = lut[pixel(x, y & ~1)];
+        }
+      }
+      drawn.flush();
+      shown.flush();
+    },
+  };
+}
+
+/** The two copies of the scrolling text, and the window over both. */
+function ringView(): View {
+  const ROWS = 401;
+  const figs = ['First copy', 'Second copy'].map((l) => new Figure(l, 640, ROWS));
+  const boxes = figs.map((f) => {
+    const box = element('div', 'window');
+    f.frame.append(box);
+    return box;
+  });
+  return {
+    el: row(...figs),
+    update(vga, dis) {
+      const p = dis.probe.greetings;
+      if (!p || vga.width !== 640) return;
+      const top = vga.start / 80;
+      figs.forEach((f, i) => {
+        drawMemory(vga, i * ROWS * 80, 80, ROWS, f.px);
+        // The line just written, thick enough to survive scaling down.
+        const y = Math.min(p.y, ROWS - 4);
+        f.px.fill(AMBER_PX, y * 640, (y + 4) * 640);
+        f.flush();
+        const from = Math.max(0, top - i * ROWS);
+        const to = Math.min(ROWS, top + 400 - i * ROWS);
+        boxes[i].hidden = to <= from;
+        boxes[i].style.cssText = `left: 0; width: 100%; top: ${(from / ROWS) * 100}%; height: ${((to - from) / ROWS) * 100}%`;
+      });
+    },
+  };
+}
+
+/** The text line being written, and the two planes that make its shades. */
+function scanLineView(): View {
+  const [W, H] = [240, 25];
+  const labels = ['The text line; amber is being written now', 'Plane 0: worth 1', 'Plane 1: worth 2'];
+  const figs = labels.map((l) => new Figure(l, W, H, '8 / 1'));
+  const el = element('div', 'fig-stack');
+  el.append(...figs.map((f) => f.el));
+  let chars: Uint8Array = new Uint8Array();
+  return {
+    el,
+    update(_vga, dis) {
+      const p = dis.probe.greetings;
+      if (!p) return;
+      const resting = !p.chars.length; // a gap: the last text line stays
+      if (!resting) chars = p.chars;
+      const left = Math.max(0, (W - p.font.measure(chars)) >> 1);
+      for (const f of figs) f.px.fill(BLACK_PX);
+      for (let y = 0; y < H; y++) {
+        const now = !resting && y === p.line;
+        if (now) figs[0].px.fill(0xff0c3a50, y * W, (y + 1) * W);
+        const waiting = !resting && y > p.line;
+        for (const [dx, v] of p.font.line(chars, y)) {
+          const x = left + dx;
+          if (x >= W || !v) continue;
+          figs[0].px[y * W + x] = now ? AMBER_PX : gray(v * (waiting ? 25 : 80));
+          if (v & 1) figs[1].px[y * W + x] = gray(waiting ? 70 : 230);
+          if (v & 2) figs[2].px[y * W + x] = gray(waiting ? 70 : 230);
+        }
+      }
+      for (const f of figs) f.flush();
+    },
+  };
+}
+
+/** The text file around the line that is coming up the screen. */
+function scriptView(): View {
+  const [BEFORE, LINES_SHOWN] = [4, 11];
+  const el = element('figure', 'fig');
+  const list = element('div', 'script');
+  const lines = Array.from({ length: LINES_SHOWN }, () => element('div', ''));
+  list.append(...lines);
+  el.append(element('figcaption', '', 'ENDSCROL.TXT, with the line being drawn in amber'), list);
+  let script: string[] = [];
+  let source: Uint8Array | null = null;
+  let shown = -1;
+  return {
+    el,
+    update(_vga, dis) {
+      const p = dis.probe.greetings;
+      if (!p) return;
+      if (source !== p.text) {
+        source = p.text;
+        script = new TextDecoder('latin1').decode(source).replaceAll('\x84', 'ä').replaceAll('\x94', 'ö').split('\n');
+      }
+      let current = 0;
+      for (let i = 0; i < p.at; i++) if (p.text[i] === 10) current++;
+      if (current === shown) return;
+      shown = current;
+      lines.forEach((line, i) => {
+        const text = script[current - BEFORE + i] ?? '';
+        const command = text.startsWith('[') ? 'a gap' : text.startsWith('%') ? 'the end' : '';
+        line.textContent = text || '\u00a0';
+        if (command) line.append(element('span', '', command));
+        line.className = i === BEFORE ? 'now' : '';
+      });
+    },
+  };
+}
+
+/** The sizes of the programs that made up the demo. */
+function programsView(): View {
+  const el = element('figure', 'fig');
+  const caption = element('figcaption', '');
+  const list = element('div', 'programs');
+  el.append(caption, list);
+  return {
+    el,
+    update(_vga, dis) {
+      const p = dis.probe.greetings;
+      if (!p || list.childElementCount) return;
+      const largest = Math.max(...p.programs.map(([, kb]) => kb));
+      const total = p.programs.reduce((sum, [, kb]) => sum + kb, 0);
+      caption.textContent = `The ${p.programs.length} programs in playing order, in KB (${total} in all)`;
+      p.programs.forEach(([file, kb], i) => {
+        const item = element('div', i === p.programs.length - 1 ? 'now' : '');
+        const bar = element('i', '');
+        bar.style.width = `${(kb / largest) * 100}%`;
+        const track = element('div', 'track');
+        track.append(bar);
+        item.append(element('span', '', file.replace('.EXE', '')), track, element('b', '', `${kb}`));
+        list.append(item);
+      });
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -1406,5 +1654,13 @@ export function createView(spec: ViewSpec): View {
     case 'textbits': return textBitsView();
     case 'textedges': return textEdgesView();
     case 'film': return filmView();
+    case 'packed': return packedView();
+    case 'halves': return halvesView();
+    case 'ease': return easeView();
+    case 'hiddenlines': return hiddenLinesView();
+    case 'ring': return ringView();
+    case 'scanline': return scanLineView();
+    case 'script': return scriptView();
+    case 'programs': return programsView();
   }
 }

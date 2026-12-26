@@ -8,9 +8,10 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173, click or press Space to start
 
-Plays seventeen consecutive parts: `alku`, `ships`, `boom`, `title`, `glenz`,
+Plays the whole demo, about 16 minutes, in twenty parts: `alku`, `ships`, `boom`, `title`, `glenz`,
 `tunnel`, `techno`, `panic`, `forest`, `lens`, `plasma`, `cube`, `dots`,
-`water`, `coman`, `jelly`, `city`. The rest is planned in `PLAN.md`.
+`water`, `coman`, `jelly`, `city`, `endlogo`, `credits`, `greetings`. Only the
+setup screen and the hidden starfield are left out. `PLAN.md` says how it was built.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
 the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
@@ -20,7 +21,8 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `F` sho
 ## Layout
 
 - `src/core/vga.ts`: a model of the VGA the parts wrote to (4 bitplanes, start
-  address, line offset, pel panning, split screen, 6-bit DAC); modes planar16, Mode X, 13h.
+  address, line offset, pel panning, split screen, 6-bit DAC); modes planar16
+  (320 or 640 wide), Mode X, 13h.
 - `src/core/runner.ts`: parts are generators, each `yield` is one
   `dis_waitb()`; the runner steps them at 70 Hz against the song time.
 - `src/core/dis.ts`: the DIS sync calls (`musrow`, `musplus`, `getmframe`...).
@@ -47,6 +49,9 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `F` sho
 - The original music files store pattern data XOR-obfuscated
   (`stored = plain ^ ((i * 4 ^ i) & 0xFF)` at offset i in each pattern block);
   `tools/convert-music.mjs` writes standard S3M files plus a sync table.
+- The released programs (`MAIN/DATA/*.EXE`) differ from the published source in
+  places: `tools/pklite.mjs` unpacks them, and the credits' texts and the
+  greetings' font are taken from there.
 - `musplus` comes from the "+++" (0xFE) markers in the order list, not from a
   pattern command.
 - `reference/` (ignored by git) holds the original source and, for comparison

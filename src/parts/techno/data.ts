@@ -53,6 +53,7 @@ export function decodeUp(src: Uint8Array): Picture {
   palette.set(src.subarray(16, 16 + colors * 3));
   const pixels = new Uint8Array(width * height);
   let p = add * 16;
+  // @code endlogo.rows
   for (let y = 0; y < height; y++) {
     const bytes = view.getUint16(p, true);
     p += 2;
@@ -68,5 +69,34 @@ export function decodeUp(src: Uint8Array): Picture {
       }
     }
   }
+  // @end
   return { width, height, palette, pixels };
+}
+
+/** How a picture is packed, for the explanation. */
+export interface PackedRows {
+  /** Bytes that each row takes. */
+  sizes: Uint16Array;
+  /** 1 for each pixel that is not stored itself, but as part of a run. */
+  inRun: Uint8Array;
+}
+
+export function packedRows(src: Uint8Array): PackedRows {
+  const view = new DataView(src.buffer, src.byteOffset, src.byteLength);
+  const width = view.getInt16(2, true);
+  const height = view.getInt16(4, true);
+  const sizes = new Uint16Array(height);
+  const inRun = new Uint8Array(width * height);
+  let p = view.getInt16(8, true) * 16;
+  for (let y = 0, o = 0; y < height; y++) {
+    sizes[y] = view.getUint16(p, true);
+    p += 2;
+    for (const end = p + sizes[y]; p < end; ) {
+      const count = src[p] & 0x80 ? src[p] & 0x7f : 0;
+      inRun.fill(1, o, o + count);
+      o += count || 1;
+      p += count ? 2 : 1;
+    }
+  }
+  return { sizes, inRun };
 }

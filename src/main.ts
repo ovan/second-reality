@@ -222,7 +222,7 @@ function loop(): void {
       `order    ${music.order}  row ${music.row}\n` +
       `musplus  ${dis.musplus()}\n` +
       `mframe   ${dis.getmframe()}\n` +
-      `mode     ${vga.mode} 320x${vga.height}\n` +
+      `mode     ${vga.mode} ${vga.width}x${vga.height}\n` +
       `fps      ${fps}${paused ? '  (paused)' : ''}`;
   }
 }

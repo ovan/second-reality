@@ -483,4 +483,67 @@ export const NOTES: Record<string, Note> = {
     music: 'Ends when the recording does',
     views: [{ kind: 'shades' }, { kind: 'spectrum' }],
   },
+  'endlogo.rows': {
+    title: 'Pictures packed row by row',
+    still: 300, // faded in
+    line: 'Amber: one color, stored once.',
+    text: 'A byte with its top bit clear is one pixel. With the bit set it is a count, and the next byte is the color to repeat. So a row of 320 pixels in one color takes 6 bytes. This picture shrinks from 125 KB to 45. Each row says how many bytes it has, so any row can be found by skipping the ones before.',
+    music: 'Fades out 15 rows before a marker',
+    cue: (row) => row === 49,
+    views: [{ kind: 'packed' }],
+  },
+  'credits.split': {
+    title: 'Two places in memory, one screen',
+    still: 14, // on the way in
+    line: 'The names rise, but nothing moves in memory.',
+    text: 'The picture and the names are drawn once, in different places in video memory. The VGA can start over from address 0 at any line of the screen, so the picture is above that line and the names are below. Raising the line by one makes the names rise by one. No pixel is copied.',
+    music: 'No cues; 21 screens of five seconds',
+    views: [{ kind: 'halves' }],
+  },
+  'credits.slide': {
+    title: 'In slowing down, out speeding up',
+    still: 14,
+    line: 'One number moves the picture and the names.',
+    text: 'On the way in, the distance left shrinks by a thirteenth every frame: fast at first, then ever slower. On the way out the speed grows by the same amount each frame, like something falling. The start address moves the picture 4 pixels at a time, and panning does the rest. Panning is off below the split, or the names would shake.',
+    music: 'No cues; 21 screens of five seconds',
+    views: [{ kind: 'ease' }, { kind: 'halves' }],
+  },
+  'credits.lines': {
+    title: 'Half of every letter is missing',
+    still: 150,
+    line: 'Every other line of the names is off screen.',
+    text: 'Rows in memory are 640 pixels long here, so that the picture has room to slide. But the function that draws a pixel counts 320 to a row. Every second line of a letter therefore lands 320 pixels to the right, where it is never seen. The picture allows for it by using every second line only. The names look a bit coarse instead.',
+    music: 'No cues; 21 screens of five seconds',
+    views: [{ kind: 'hiddenlines' }, { kind: 'halves' }],
+  },
+  'greetings.ring': {
+    title: 'Endless text in a small memory',
+    still: 1100, // the text has filled the screen
+    line: 'Every new line is written twice.',
+    text: 'The screen is 640 by 400 now, and moves up one line at a time. Memory holds only two screens, so the text goes around in a ring of 401 lines. Each new line is written to both copies. Whatever the window covers is then in one piece, and when it reaches the end it can jump back without anyone noticing.',
+    music: 'No cues; the song runs out and loops',
+    views: [{ kind: 'ring' }],
+  },
+  'greetings.planes': {
+    title: 'One line of letters at a time',
+    still: 206, // halfway through a line of letters
+    line: 'Two planes make three shades of gray.',
+    text: 'Each step draws just one line of the letters, 640 pixels in 80 bytes per plane. The rest is already on screen. A letter pixel is a number from 0 to 3: its lower bit goes to one plane and its upper bit to the other. The two darker shades smooth the edges. The published source has an older font; this is the one from the released program.',
+    music: 'No cues; the song runs out and loops',
+    views: [{ kind: 'scanline' }, { kind: 'ring' }],
+  },
+  'greetings.script': {
+    title: 'A text file with two commands',
+    line: 'A plain text file says what comes next.',
+    text: 'The greetings come from a plain text file, so they could be edited without touching the program. A line that starts with [ and a number is a gap that many screen lines high, and % ends the demo. Neither is in the published source, which is older; they were found in the released program. A gap with one digit, like [8, reads the end of the line as the second digit and comes out as 42.',
+    music: 'No cues; the song runs out and loops',
+    views: [{ kind: 'script' }],
+  },
+  'greetings.loader': {
+    title: 'One demo, nineteen programs',
+    line: 'Each part you saw was a program of its own.',
+    text: 'Several people wrote the parts, in C, assembler and Pascal. Each is a separate program, and a loader starts them one after another. The loader also plays the music and answers questions such as "which row are we on?", which is how the parts stay in time. They only have to agree on what is left on screen. Here every part is a function that runs until the next frame.',
+    music: 'The loader fades the music when this ends',
+    views: [{ kind: 'programs' }],
+  },
 };

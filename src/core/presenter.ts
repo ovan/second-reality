@@ -5,7 +5,7 @@ import { SCREEN_WIDTH, type Vga } from './vga';
 export class Presenter {
   private readonly ctx: CanvasRenderingContext2D;
   private image: ImageData;
-  private readonly indices = new Uint8Array(SCREEN_WIDTH * 400);
+  private readonly indices = new Uint8Array(640 * 400);
   private readonly lut = new Uint32Array(256);
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -18,10 +18,11 @@ export class Presenter {
 
   /** Draws the screen. With mix, alternating pictures are blended (Vga.flicker). */
   present(vga: Vga, mix = false): void {
-    const h = vga.height;
-    if (this.canvas.height !== h) {
+    const { width: w, height: h } = vga;
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
       this.canvas.height = h;
-      this.image = this.ctx.createImageData(SCREEN_WIDTH, h);
+      this.image = this.ctx.createImageData(w, h);
       this.fit();
     }
     const dac = vga.dac;
@@ -34,7 +35,7 @@ export class Presenter {
     }
     vga.render(this.indices);
     const px = new Uint32Array(this.image.data.buffer);
-    const n = SCREEN_WIDTH * h;
+    const n = w * h;
     for (let i = 0; i < n; i++) px[i] = this.lut[this.indices[i]];
     if (mix && vga.flicker) {
       const { start, pan, split } = vga;
@@ -55,8 +56,10 @@ export class Presenter {
     const scale = Math.min(box.clientWidth / 4, box.clientHeight / 3);
     this.canvas.style.width = `${Math.floor(scale * 4)}px`;
     this.canvas.style.height = `${Math.floor(scale * 3)}px`;
-    // Skipping lines to shrink a picture would make patterns that are not there.
+    // Skipping lines to shrink a picture would make patterns that are not there,
+    // and thin letters look ragged when only some of their pixels are doubled.
     const shrunk = scale * 3 * devicePixelRatio < this.canvas.height;
-    this.canvas.style.imageRendering = shrunk ? 'auto' : 'pixelated';
+    const uneven = this.canvas.width > SCREEN_WIDTH && scale * 4 * devicePixelRatio < this.canvas.width * 2;
+    this.canvas.style.imageRendering = shrunk || uneven ? 'auto' : 'pixelated';
   }
 }

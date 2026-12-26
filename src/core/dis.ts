@@ -1,11 +1,14 @@
 import type { FilmProbe } from '../parts/boom';
 import type { ComanProbe } from '../parts/coman';
+import type { CreditsProbe } from '../parts/credits';
 import type { CubeProbe } from '../parts/cube';
 import type { DotsProbe } from '../parts/dots';
 import type { GlenzProbe } from '../parts/glenz';
+import type { GreetingsProbe } from '../parts/greetings';
 import type { JellyProbe } from '../parts/jelly';
 import type { LensProbe, RotoProbe } from '../parts/lens';
 import type { PlasmaProbe } from '../parts/plasma';
+import type { PackedRows } from '../parts/techno/data';
 import type { SceneProbe } from '../visu/show';
 import type { Music } from './music';
 import { FRAME_RATE } from './vga';
@@ -43,6 +46,9 @@ export interface Probe {
   jelly: JellyProbe | null;
   scene: SceneProbe | null;
   film: FilmProbe | null;
+  packed: PackedRows | null;
+  credits: CreditsProbe | null;
+  greetings: GreetingsProbe | null;
 }
 
 // The "Demo Interrupt Server" API (reference/SecondReality/DIS/DIS.H) that
@@ -67,7 +73,7 @@ export class Dis {
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
     plasma: null, cube: null, water: null, dots: null, glenz: null, coman: null, jelly: null,
-    scene: null, film: null,
+    scene: null, film: null, packed: null, credits: null, greetings: null,
   };
 
   constructor(private readonly music: Music) {}
