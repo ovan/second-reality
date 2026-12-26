@@ -4,6 +4,8 @@
 import forestSource from '../parts/forest/index.ts?raw';
 import lensSource from '../parts/lens/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
+import plasmaSource from '../parts/plasma/index.ts?raw';
+import copperSource from '../parts/plasma/copper.ts?raw';
 import technoSource from '../parts/techno/index.ts?raw';
 import tunnelSource from '../parts/tunnel/index.ts?raw';
 import original from './original.json';
@@ -13,12 +15,17 @@ export interface Excerpt {
   text: string;
 }
 
-const OURS: Record<string, [string, string]> = {
-  tunnel: ['src/parts/tunnel/index.ts', tunnelSource],
-  techno: ['src/parts/techno/index.ts', technoSource],
-  panic: ['src/parts/panic/index.ts', panicSource],
-  lens: ['src/parts/lens/index.ts', lensSource],
-  forest: ['src/parts/forest/index.ts', forestSource],
+/** Part id to its source files. */
+const OURS: Record<string, [string, string][]> = {
+  tunnel: [['src/parts/tunnel/index.ts', tunnelSource]],
+  techno: [['src/parts/techno/index.ts', technoSource]],
+  panic: [['src/parts/panic/index.ts', panicSource]],
+  lens: [['src/parts/lens/index.ts', lensSource]],
+  plasma: [
+    ['src/parts/plasma/index.ts', plasmaSource],
+    ['src/parts/plasma/copper.ts', copperSource],
+  ],
+  forest: [['src/parts/forest/index.ts', forestSource]],
 };
 
 export function originalCode(phase: string): Excerpt | null {
@@ -26,8 +33,15 @@ export function originalCode(phase: string): Excerpt | null {
 }
 
 export function ourCode(phase: string): Excerpt | null {
-  const [file, source] = OURS[phase.split('.')[0]] ?? [];
-  if (!file || !source) return null;
+  const found = (OURS[phase.split('.')[0]] ?? [])
+    .map(([file, source]) => ({ file, blocks: cutBlocks(source, phase) }))
+    .filter((f) => f.blocks.length);
+  if (!found.length) return null;
+  const files = found.map((f, i) => (i ? f.file.split('/').at(-1) : f.file));
+  return { file: files.join(', '), text: found.flatMap((f) => f.blocks).join('\n\n') };
+}
+
+function cutBlocks(source: string, phase: string): string[] {
   const blocks: string[] = [];
   let block: string[] | null = null;
   for (const line of source.split('\n')) {
@@ -39,7 +53,7 @@ export function ourCode(phase: string): Excerpt | null {
       block.push(line); // bookkeeping for the explanation views is left out
     }
   }
-  return blocks.length ? { file, text: blocks.join('\n\n') } : null;
+  return blocks;
 }
 
 function dedent(lines: string[]): string {

@@ -1,4 +1,5 @@
 import type { LensProbe, RotoProbe } from '../parts/lens';
+import type { PlasmaProbe } from '../parts/plasma';
 import type { Music } from './music';
 import { FRAME_RATE } from './vga';
 
@@ -14,6 +15,7 @@ export interface Probe {
   curtain: { back: Uint8Array; left: Int16Array; right: Int16Array } | null;
   lens: LensProbe | null;
   roto: RotoProbe | null;
+  plasma: PlasmaProbe | null;
   /** The flat text, its three address tables, the one drawn last, and a column to follow. */
   forest: { text: Uint8Array; pos: Uint16Array[]; third: number; column: number } | null;
 }
@@ -38,6 +40,7 @@ export class Dis {
   phase = '';
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
+    plasma: null,
   };
 
   constructor(private readonly music: Music) {}

@@ -40,8 +40,8 @@ try {
   const state = () => {
     const h = createHash('md5');
     for (const m of [...vga.planes, vga.linear, vga.dac]) h.update(m);
-    const { mode, height, rowBytes, start, pan } = vga;
-    const rest = [mode, height, rowBytes, start, pan, music.order, music.row, dis.getmframe(), dis.phase, runner.part?.name];
+    const { mode, height, rowBytes, start, pan, split } = vga;
+    const rest = [mode, height, rowBytes, start, pan, split, music.order, music.row, dis.getmframe(), dis.phase, runner.part?.name];
     return h.update(JSON.stringify(rest)).digest('hex');
   };
 

@@ -78,5 +78,21 @@
   "lens.turned": {
     "file": "LENS/ASM.ASM",
     "text": "@@s2:    cmp    ecx,edx\n    jle    @@s3\n\n    mov    ds,cs:_rotpic90[2]\n    xchg    eax,ebx\n    neg    eax\n    mov    ecx,cs:xpos\n    mov    edx,cs:ypos\n    xchg    ecx,edx\n    neg    ecx\n    mov    cs:xpos,ecx\n    mov    cs:ypos,edx"
+  },
+  "plasma.waves": {
+    "file": "PLZPART/ASMYT.ASM",
+    "text": "lc2_&ccc=$+2\n        mov     bx, [ds:si+0c200h]\nlc1_&ccc=$+2\n        mov     ah, [ds:ccc*32 + bx + 0c100h]\nlc4_&ccc=$+2\n        mov     bx, [ds:ccc*64 + di + 0c400h]\nlc3_&ccc=$+2\n        add     ah, [ds:bx + di + 0c300h]"
+  },
+  "plasma.weave": {
+    "file": "PLZPART/PLZ.C",
+    "text": "asm    mov ax, 0a02h\nasm    out dx, ax\n\nsetplzparas(k1,k2,k3,k4);\nfor(y=0;y<MAXY;y+=2)\n    plzline(y,0x0a000+y*6+YADD*6);\nsetplzparas(l1,l2,l3,l4);\nfor(y=1;y<MAXY;y+=2)\n\nasm    mov ax, 0502h\nasm    out dx, ax\n\nsetplzparas(k1,k2,k3,k4);\nfor(y=1;y<MAXY;y+=2)\n    plzline(y,0x0a000+y*6+YADD*6);\nsetplzparas(l1,l2,l3,l4);\nfor(y=0;y<MAXY;y+=2)"
+  },
+  "plasma.drop": {
+    "file": "PLZPART/COPPER.ASM",
+    "text": "mov    bx, [cs:bx]\nmov    dx, 3d4h\nmov    al, 18h  ; linecompare\nmov    ah, bl\n\ndw    ccc*ccc/4*43/128+60"
+  },
+  "plasma.palette": {
+    "file": "PLZPART/COPPER.ASM",
+    "text": "mov    ax, [ds:si+ccc*2]\nadd    [cs:di+ccc+768], al\nadc    [cs:di+ccc], ah"
   }
 }

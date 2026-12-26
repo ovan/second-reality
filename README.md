@@ -8,8 +8,8 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173, click or press Space to start
 
-Plays five consecutive parts: `tunnel`, `techno`, `panic`, `forest`, `lens`. The
-rest is planned in `PLAN.md`.
+Plays six consecutive parts: `tunnel`, `techno`, `panic`, `forest`, `lens`,
+`plasma`. The rest is planned in `PLAN.md`.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
 the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
@@ -19,7 +19,7 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `E` tog
 ## Layout
 
 - `src/core/vga.ts`: a model of the VGA the parts wrote to (4 bitplanes, start
-  address, line offset, pel panning, 6-bit DAC); modes planar16, Mode X, 13h.
+  address, line offset, pel panning, split screen, 6-bit DAC); modes planar16, Mode X, 13h.
 - `src/core/runner.ts`: parts are generators, each `yield` is one
   `dis_waitb()`; the runner steps them at 70 Hz against the song time.
 - `src/core/dis.ts`: the DIS sync calls (`musrow`, `musplus`, `getmframe`...).

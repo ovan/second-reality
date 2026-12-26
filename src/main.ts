@@ -165,7 +165,7 @@ function loop(): void {
       updateKeys();
     }
   }
-  presenter.present(vga);
+  presenter.present(vga, !paused);
   panel.update(vga, dis);
 
   fpsFrames++;

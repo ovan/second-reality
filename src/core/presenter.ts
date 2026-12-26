@@ -16,11 +16,13 @@ export class Presenter {
     new ResizeObserver(() => this.fit()).observe(canvas.parentElement!);
   }
 
-  present(vga: Vga): void {
+  /** Draws the screen. With mix, alternating pictures are blended (Vga.flicker). */
+  present(vga: Vga, mix = false): void {
     const h = vga.height;
     if (this.canvas.height !== h) {
       this.canvas.height = h;
       this.image = this.ctx.createImageData(SCREEN_WIDTH, h);
+      this.fit();
     }
     const dac = vga.dac;
     for (let i = 0; i < 256; i++) {
@@ -34,6 +36,16 @@ export class Presenter {
     const px = new Uint32Array(this.image.data.buffer);
     const n = SCREEN_WIDTH * h;
     for (let i = 0; i < n; i++) px[i] = this.lut[this.indices[i]];
+    if (mix && vga.flicker) {
+      const { pan, split } = vga;
+      Object.assign(vga, vga.flicker);
+      vga.render(this.indices);
+      Object.assign(vga, { pan, split });
+      for (let i = 0; i < n; i++) {
+        const c = this.lut[this.indices[i]];
+        px[i] = 0xff000000 | (((px[i] & 0xfefefe) >>> 1) + ((c & 0xfefefe) >>> 1));
+      }
+    }
     this.ctx.putImageData(this.image, 0, 0);
   }
 
@@ -43,5 +55,8 @@ export class Presenter {
     const scale = Math.min(box.clientWidth / 4, box.clientHeight / 3);
     this.canvas.style.width = `${Math.floor(scale * 4)}px`;
     this.canvas.style.height = `${Math.floor(scale * 3)}px`;
+    // Skipping lines to shrink a picture would make patterns that are not there.
+    const shrunk = scale * 3 * devicePixelRatio < this.canvas.height;
+    this.canvas.style.imageRendering = shrunk ? 'auto' : 'pixelated';
   }
 }

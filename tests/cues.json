@@ -19,5 +19,9 @@
   "lens.rotate": "52:30",
   "lens.row": "55:36",
   "lens.turned": "58:10",
-  "end": "60:46"
+  "plasma.waves": "62:0",
+  "plasma.weave": "62:61",
+  "plasma.drop": "63:56",
+  "plasma.palette": "65:56",
+  "end": "68:1"
 }

@@ -28,6 +28,10 @@ const spec = {
   'lens.rotate': ['LENS/ASM.ASM', ['PUBLIC _rotate', '@@2: mov ebx,cs:ypos', 'mov si,bx']],
   'lens.row': ['LENS/ASM.ASM', ['PUBLIC _rotate', 'add si,cx', 'mov word ptr cs:[OFFSET @@moda+zzz+2],ax'], ['PUBLIC _rotate', '@@moda: zzz=1000h', 'ENDM']],
   'lens.turned': ['LENS/ASM.ASM', ['PUBLIC _rotate', 'cmp ecx,edx', 'mov cs:ypos,edx']],
+  'plasma.waves': ['PLZPART/ASMYT.ASM', ['IF (ccc AND 1) EQ 1', 'lc2_&ccc=$+2', 'add ah, [ds:bx + di']],
+  'plasma.weave': ['PLZPART/PLZ.C', ['if(curpal==5', 'asm mov ax, 0a02h', 'for(y=1;y<MAXY;y+=2)'], ['if(curpal==5', 'asm mov ax, 0502h', 'for(y=0;y<MAXY;y+=2)']],
+  'plasma.drop': ['PLZPART/COPPER.ASM', ['PROC do_drop', 'mov bx, [cs:bx]', 'mov ah, bl'], ['LABEL dtau Word', 'dw ccc*ccc/4', 'dw ccc*ccc/4']],
+  'plasma.palette': ['PLZPART/COPPER.ASM', ['@@lll:', 'mov ax, [ds:si+ccc*2]', 'adc [cs:di+ccc], ah']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');

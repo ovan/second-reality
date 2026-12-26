@@ -12,6 +12,8 @@ export const SCREEN_WIDTH = 320;
 /** Refresh rate of the 320x200/400 modes, which the demo was timed to. */
 export const FRAME_RATE = 70;
 
+const NO_SPLIT = 1023;
+
 export class Vga {
   readonly planes: Uint8Array[] = [0, 1, 2, 3].map(() => new Uint8Array(0x10000));
   /** Linear memory for chained256 (mode 13h). */
@@ -27,6 +29,17 @@ export class Vga {
   start = 0;
   /** Attribute controller pel panning value. */
   pan = 0;
+  /**
+   * Line compare: after this line the display starts over from address 0,
+   * which splits the screen in two. Off the screen by default.
+   */
+  split = NO_SPLIT;
+  /**
+   * Not a VGA register. When a part changes pan and split every other frame to
+   * make the eye mix two pictures, this holds the other setting, so that the
+   * presenter can do the mixing on screens that do not run at 70 Hz.
+   */
+  flicker: { pan: number; split: number } | null = null;
   /** Sequencer map mask: which planes writes go to. */
   mapMask = 15;
 
@@ -35,6 +48,8 @@ export class Vga {
     this.height = height;
     this.start = 0;
     this.pan = 0;
+    this.split = NO_SPLIT;
+    this.flicker = null;
     this.mapMask = 15;
     this.rowBytes = mode === 'planar16' ? 40 : 80;
     for (const p of this.planes) p.fill(0);
@@ -45,10 +60,10 @@ export class Vga {
   save(): () => void {
     const memory = [...this.planes, this.linear, this.dac];
     const copies = memory.map((m) => m.slice());
-    const { mode, height, rowBytes, start, pan, mapMask } = this;
+    const { mode, height, rowBytes, start, pan, split, flicker, mapMask } = this;
     return () => {
       memory.forEach((m, i) => m.set(copies[i]));
-      Object.assign(this, { mode, height, rowBytes, start, pan, mapMask });
+      Object.assign(this, { mode, height, rowBytes, start, pan, split, flicker, mapMask });
     };
   }
 
@@ -82,13 +97,18 @@ export class Vga {
     for (let i = 0; i < count * 3; i++) this.dac[first * 3 + i] = rgb[i] & 63;
   }
 
+  /** Address of the first byte shown on a line. */
+  private lineStart(y: number): number {
+    return y > this.split ? (y - this.split - 1) * this.rowBytes : this.start + y * this.rowBytes;
+  }
+
   /** Renders the visible 320 x height window as palette indices into out. */
   render(out: Uint8Array): void {
     const h = this.height;
     const [p0, p1, p2, p3] = this.planes;
     if (this.mode === 'planar16') {
       for (let y = 0; y < h; y++) {
-        const base = this.start + y * this.rowBytes;
+        const base = this.lineStart(y);
         const o = y * SCREEN_WIDTH;
         for (let sx = 0; sx < SCREEN_WIDTH; sx++) {
           const px = sx + (this.pan & 7);
@@ -102,7 +122,7 @@ export class Vga {
       // In 256-color modes the pel panning value counts half pixels.
       const shift = (this.pan & 7) >> 1;
       for (let y = 0; y < h; y++) {
-        const base = this.start + y * this.rowBytes;
+        const base = this.lineStart(y);
         const o = y * SCREEN_WIDTH;
         for (let sx = 0; sx < SCREEN_WIDTH; sx++) {
           const px = sx + shift;

@@ -198,4 +198,37 @@ export const NOTES: Record<string, Note> = {
     music: 'Fades to white over the last 128 frames',
     views: [{ kind: 'copies' }],
   },
+  'plasma.waves': {
+    title: 'Two waves, bent and added up',
+    still: 200, // it fades in from white for 127 frames
+    line: 'Every color is a sum of two waves.',
+    text: 'Each pixel reads a sine table twice and adds the two values, and the sum is its color number. What makes it look like smoke is that another sine wave decides how far along to read. The waves are simple tables; only their starting points move from frame to frame.',
+    music: 'Starts at a marker',
+    cue: (row) => row === 0,
+    views: [{ kind: 'waves' }],
+  },
+  'plasma.weave': {
+    title: 'Two plasmas in one picture',
+    line: 'Pause to see the checkerboard.',
+    text: 'There are two plasmas here, drawn as the black and the white squares of a checkerboard. Every other frame the VGA shows the whole picture one line lower, so each spot on the glass alternates between the two, 70 times a second, and your eye mixes them. (While it plays, this page does the mixing for you.)',
+    music: 'No cues until the first drop',
+    views: [{ kind: 'weave' }],
+  },
+  'plasma.drop': {
+    title: 'One register drops the picture',
+    still: 40, // halfway down
+    line: 'The picture itself never moves.',
+    text: 'The VGA can split the screen: below a chosen line it starts over from the beginning of its memory. The plasma sits at that beginning and a blank area is shown above the line. Raising one number a little faster each frame makes the plasma fall like a stone.',
+    music: 'Drops 8 rows before a new pattern',
+    cue: (row) => row === 56,
+    views: [{ kind: 'split' }],
+  },
+  'plasma.palette': {
+    title: 'Same smoke, new colors',
+    line: 'While it is gone, the palette changes.',
+    text: 'All three color sets show the same kind of waves. While the picture is off the screen, the waves jump to new positions and the palette goes black, then a fraction of the new colors is added every frame until they are all there, 31 frames later.',
+    music: 'Drops 8 rows before a new pattern',
+    cue: (row) => row === 56,
+    views: [{ kind: 'sets' }],
+  },
 };

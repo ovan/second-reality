@@ -5,6 +5,7 @@
 import type { Dis } from '../core/dis';
 import type { Vga } from '../core/vga';
 import { drawLens } from '../parts/lens';
+import { COLUMNS, LINES, plasmaWaves, type PlasmaProbe } from '../parts/plasma';
 
 export type ViewSpec =
   | { kind: 'layers'; layers: { label: string; mask: number }[] }
@@ -21,7 +22,11 @@ export type ViewSpec =
   | { kind: 'lens' }
   /** The walk through the texture; rows shows every tenth screen row. */
   | { kind: 'walk'; rows: boolean }
-  | { kind: 'copies' };
+  | { kind: 'copies' }
+  | { kind: 'waves' }
+  | { kind: 'weave' }
+  | { kind: 'split' }
+  | { kind: 'sets' };
 
 export interface View {
   el: HTMLElement;
@@ -533,6 +538,124 @@ function copiesView(): View {
   };
 }
 
+const gray = (v: number) => 0xff000000 | (v * 0x10101);
+
+/** Palette data (6-bit) as pixels. */
+function rgbPixels(rgb: Uint8Array): Uint32Array {
+  return Uint32Array.from({ length: 256 }, (_, i) =>
+    0xff000000 | (rgb[i * 3 + 2] << 18) | (rgb[i * 3 + 1] << 10) | (rgb[i * 3] << 2));
+}
+
+/** Fills a COLUMNS x LINES/2 figure with one plasma. */
+function drawPlasma(fig: Figure, p: PlasmaProbe, c: number[], color: (first: number, second: number) => number): void {
+  for (let y = 0; y < LINES / 2; y++) {
+    for (let x = 0; x < COLUMNS; x++) fig.px[y * COLUMNS + x] = color(...plasmaWaves(p.waves, c, x, y * 2));
+  }
+  fig.flush();
+}
+
+/** One plasma taken apart: the two waves as gray, and their sum in color. */
+function wavesView(): View {
+  const [first, second, sum] = ['Wave 1', 'Wave 2', 'Added up, as colors'].map((t) => new Figure(t, COLUMNS, LINES / 2));
+  const el = element('div', 'fig-stack');
+  el.append(row(first, second), sum.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.plasma;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      drawPlasma(first, p, p.k, (a) => gray(Math.min(255, a * 2)));
+      drawPlasma(second, p, p.k, (_, b) => gray(Math.min(255, b * 2)));
+      drawPlasma(sum, p, p.k, (a, b) => lut[(a + b) & 255]);
+    },
+  };
+}
+
+/** The two plasmas, and a magnified piece of the checkerboard they make. */
+function weaveView(): View {
+  const one = new Figure('Plasma 1', COLUMNS, LINES / 2);
+  const two = new Figure('Plasma 2', COLUMNS, LINES / 2);
+  const [W, H, ZOOM_X, ZOOM_Y] = [40, 38, 8, 6];
+  const woven = new Figure('On screen, magnified 8 times', W * ZOOM_X, H * ZOOM_Y);
+  const el = element('div', 'fig-stack');
+  el.append(row(one, two), woven.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.plasma;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      drawPlasma(one, p, p.k, (a, b) => lut[(a + b) & 255]);
+      drawPlasma(two, p, p.l, (a, b) => lut[(a + b) & 255]);
+      for (let y = 0; y < H * ZOOM_Y; y++) {
+        for (let x = 0; x < W * ZOOM_X; x++) {
+          const sx = 24 + Math.floor(x / ZOOM_X);
+          const sy = 170 + Math.floor(y / ZOOM_Y);
+          woven.px[y * W * ZOOM_X + x] = lut[vga.planes[sx & 3][sy * vga.rowBytes + (sx >> 2)]];
+        }
+      }
+      woven.flush();
+    },
+  };
+}
+
+/** Video memory with the two pieces the split screen is put together from. */
+function splitView(): View {
+  const [W, H] = [384, 682];
+  const memory = new Figure('Video memory: the plasma stays at the top', W, H, `${W} / ${H * 0.85}`);
+  const screen = new Figure('The screen: amber starts over from the top of memory', 320, 400);
+  const box = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    if (h > 0) ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+  };
+  const GRAY = '#9b968c';
+  return {
+    el: row(memory, screen),
+    update(vga) {
+      const lut = dacPixels(vga);
+      const shown = Math.min(vga.split + 1, 400); // lines above the split
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) memory.px[y * W + x] = lut[vga.planes[x & 3][y * vga.rowBytes + (x >> 2)]];
+      }
+      memory.flush();
+      box(memory.ctx, 0, Math.floor(vga.start / vga.rowBytes), 320, shown, GRAY);
+      box(memory.ctx, 0, 0, 320, 400 - shown, AMBER);
+      for (let y = 0; y < 400; y++) {
+        const from = (y < shown ? vga.start + y * vga.rowBytes : (y - shown) * vga.rowBytes);
+        for (let x = 0; x < 320; x++) screen.px[y * 320 + x] = lut[vga.planes[x & 3][(from + (x >> 2)) & 0xffff]];
+      }
+      screen.flush();
+      box(screen.ctx, 0, 0, 320, shown, GRAY);
+      box(screen.ctx, 0, shown, 320, 400 - shown, AMBER);
+    },
+  };
+}
+
+/** One plasma in each of the three color sets, and the palette in use. */
+function setsView(): View {
+  const figs = [1, 2, 3].map((n) => new Figure(`Set ${n}`, COLUMNS, LINES / 2));
+  const strip = new Figure('All 256 colors right now', 256, 20, '256 / 30');
+  const el = element('div', 'fig-stack');
+  el.append(row(...figs), strip.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.plasma;
+      if (!p) return;
+      figs.forEach((fig, i) => {
+        const lut = rgbPixels(p.sets[i]);
+        fig.active = i === p.set;
+        drawPlasma(fig, p, p.k, (a, b) => lut[(a + b) & 255]);
+      });
+      const lut = dacPixels(vga);
+      for (let i = 0; i < strip.px.length; i++) strip.px[i] = lut[i & 255];
+      strip.flush();
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -549,5 +672,9 @@ export function createView(spec: ViewSpec): View {
     case 'lens': return lensView();
     case 'walk': return walkView(spec.rows);
     case 'copies': return copiesView();
+    case 'waves': return wavesView();
+    case 'weave': return weaveView();
+    case 'split': return splitView();
+    case 'sets': return setsView();
   }
 }
