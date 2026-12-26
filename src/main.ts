@@ -22,16 +22,16 @@ const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const hud = document.getElementById('hud') as HTMLDivElement;
 const landing = document.getElementById('landing') as HTMLDivElement;
 const startButton = document.getElementById('start') as HTMLButtonElement;
-const startTitle = document.getElementById('start-title') as HTMLSpanElement;
-const startText = document.getElementById('start-text') as HTMLSpanElement;
+const fullButton = document.getElementById('start-full') as HTMLButtonElement;
+const status = document.getElementById('status') as HTMLParagraphElement;
 const keys = document.getElementById('keys') as HTMLDivElement;
 const spaceLabel = document.getElementById('space-label') as HTMLSpanElement;
+const notesLabel = document.getElementById('notes-label') as HTMLSpanElement;
 if (params.has('debug')) hud.classList.remove('hidden');
 
 const presenter = new Presenter(canvas);
 const vga = new Vga();
 const panel = new Panel(document.getElementById('panel') as HTMLElement);
-if (params.get('explain') === '0') panel.toggle();
 
 // Space starts the demo, pauses and resumes it, and replays it at the end.
 // Left and right pause and go frame by frame; up and down jump between the
@@ -46,10 +46,15 @@ let player: { ctx: AudioContext; music: Music; dis: Dis; runner: Runner } | null
 
 /** Keeps the key legend in step with what the keys do right now. */
 function updateKeys(): void {
-  spaceLabel.textContent = state === 'ended' ? 'replay' : paused ? 'play' : 'pause';
+  // Pausing opens the full explanation, but only beside a visible panel.
+  const pause = panel.visible ? 'pause for details' : 'pause';
+  spaceLabel.textContent = state === 'ended' ? 'replay' : paused ? 'play' : pause;
+  notesLabel.textContent = panel.visible ? 'hide notes' : 'show notes';
   keys.classList.toggle('ended', state === 'ended');
   document.body.classList.toggle('paused', paused || state === 'ended');
 }
+
+updateKeys();
 
 /** Opens or closes the detailed explanation, animated where supported. */
 function setDetailed(on: boolean): void {
@@ -89,6 +94,7 @@ function setWatching(on: boolean): void {
   watching = on;
   if (on) panelBefore = panel.visible;
   panel.toggle(on ? false : panelBefore);
+  updateKeys();
   document.body.classList.toggle('watching', on);
   document.getElementById('watch-label')!.textContent = on ? 'exit' : 'full screen';
   if (on) {
@@ -120,7 +126,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault(); // no page scroll, no button activation
     if (e.repeat) return;
     if (state === 'running') setPaused(!paused);
-    else if (state !== 'loading') void play();
+    else launch(document.activeElement === fullButton);
   } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state === 'running') {
     e.preventDefault();
     setPaused(true);
@@ -133,11 +139,13 @@ addEventListener('keydown', (e) => {
   } else if (e.key === 'd' || e.key === 'D') {
     hud.classList.toggle('hidden');
   } else if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
-    setWatching(!watching);
+    if (state === 'running') setWatching(!watching);
+    else launch(true);
   } else if ((e.key === 'i' || e.key === 'I') && (state === 'idle' || state === 'ended')) {
     document.getElementById('intro')!.click();
-  } else if (e.key === 'e' || e.key === 'E') {
+  } else if ((e.key === 'e' || e.key === 'E') && state === 'running') {
     panel.toggle();
+    updateKeys();
   }
 });
 function jumpSection(direction: 1 | -1): void {
@@ -156,15 +164,28 @@ function jumpSection(direction: 1 | -1): void {
   }
 }
 
-if (first) startTitle.textContent = `Watch from: ${parts[0].name}`;
+const startsFrom = first ? `Starts from: ${parts[0].name}` : '';
+status.textContent = startsFrom;
 void drawLogo(document.getElementById('logo') as HTMLCanvasElement);
 
-startButton.addEventListener('click', () => void play());
+startButton.addEventListener('click', () => launch(false));
+fullButton.addEventListener('click', () => launch(true));
+
+/** Starts the demo, alone in full screen or with the notes beside it. */
+function launch(full: boolean): void {
+  if (state === 'loading' || state === 'running') return;
+  (document.activeElement as HTMLElement | null)?.blur(); // Space means the first choice again next time
+  // Before anything is loaded: browsers allow full screen only right after a key or click.
+  setWatching(full);
+  panel.toggle(!full);
+  panelBefore = true;
+  updateKeys();
+  void play();
+}
 
 async function play(): Promise<void> {
-  if (state === 'loading' || state === 'running') return;
   state = 'loading';
-  startTitle.textContent = 'Loading...';
+  status.textContent = 'Loading...';
   try {
     if (!player) {
       const ctx = new AudioContext();
@@ -181,8 +202,8 @@ async function play(): Promise<void> {
   } catch (e) {
     console.error(e);
     state = 'idle';
-    startTitle.textContent = 'Could not start';
-    startText.textContent = `${e instanceof Error ? e.message : e}`;
+    setWatching(false);
+    status.textContent = `Could not start: ${e instanceof Error ? e.message : e}`;
     return;
   }
   landing.classList.add('hidden');
@@ -212,7 +233,7 @@ function loop(): void {
     if (!runner.part) {
       state = 'ended';
       music.stop();
-      startTitle.textContent = 'Watch again';
+      status.textContent = startsFrom;
       landing.classList.add('again');
       landing.classList.remove('hidden');
       updateKeys();

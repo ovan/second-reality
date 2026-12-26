@@ -13,6 +13,8 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 #landing h1 { margin: 0; }
 #landing h1 canvas { display: block; width: min(860px, 88vw); image-rendering: pixelated; }
 #landing p { margin: 12px 0 0; color: var(--dim); }
+#landing #status { margin: 4px 0 0; min-height: 1.5em; color: var(--amber); }
+#intro { grid-column: 1 / -1; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 860px; }
 .choice {
   display: block; padding: 20px 22px 24px; border: 0; outline: 1px solid var(--line); background: none; color: var(--dim);
@@ -28,10 +30,11 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
   font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre; pointer-events: none;
 }
 #keys {
-  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px;
+  position: absolute; bottom: 14px; left: 16px; right: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px;
   color: var(--dim); font-size: 13px; line-height: 20px; white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 4px #000; pointer-events: none;
 }
-#space-label { display: inline-block; min-width: 2.9em; }
+.paused #keys { gap: 6px 14px; }
+@media (max-width: 640px) { #keys { display: none; } } /* phones have no keys */
 #keys.ended .arrows { visibility: hidden; }
 
 /* Full screen: only the demo. The legend shows for a moment after any input. */

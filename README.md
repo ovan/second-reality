@@ -8,8 +8,9 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173
 
-The start page offers the demo (`Space`) or an interactive introduction to how
-a VGA card makes a picture (`I`, or `/intro.html`). It returns when the demo ends.
+The start page offers the demo with notes beside it (`Space`), the demo alone in
+full screen (`F`), or an interactive introduction to how a VGA card makes a
+picture (`I`, or `/intro.html`). It returns when the demo ends.
 
 The demo plays in full, about 16 minutes, in twenty parts: `alku`, `ships`, `boom`, `title`, `glenz`,
 `tunnel`, `techno`, `panic`, `forest`, `lens`, `plasma`, `cube`, `dots`,
@@ -17,7 +18,7 @@ The demo plays in full, about 16 minutes, in twenty parts: `alku`, `ships`, `boo
 setup screen and the hidden starfield are left out. `PLAN.md` says how it was built.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
-the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
+the music starts), `?debug` (shows the overlay).
 Keys: `Space` pauses, resumes and replays, `←` and `→` step one frame (hold to
 scrub), `↑` and `↓` jump to the next and previous explained section, `F` shows only the demo in full screen, `E` toggles the explanations, `D` the overlay, `Esc` skips to the next part.
 

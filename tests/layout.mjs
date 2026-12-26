@@ -39,9 +39,16 @@ async function visit({ from, to }) {
     const up = () => press('ArrowUp', 'ArrowUp', 38);
     const panel = async () => JSON.parse(await js(`(() => {
       const p = document.getElementById('panel');
+      // Whether the legend covers the picture or leaves its side of the window.
+      const overlap = () => {
+        const [keys, screen, stage] = ['keys', 'screen', 'stage'].map((id) => document.getElementById(id).getBoundingClientRect());
+        const items = [...document.querySelectorAll('#keys > span')].map((e) => e.getBoundingClientRect());
+        return keys.top < screen.bottom || items.some((r) => r.left < stage.left || r.right > stage.right);
+      };
       const sideways = [...p.querySelectorAll('pre')].map((e) => e.scrollWidth - e.clientWidth);
       return JSON.stringify({ title: p.querySelector('h1').textContent, detailed: p.classList.contains('detailed'),
         down: p.scrollHeight - p.clientHeight, sideways: Math.max(0, ...sideways),
+        keys: overlap(),
         figures: p.querySelector('.figures').scrollHeight - p.querySelector('.figures').clientHeight });
     })()`));
 
@@ -65,6 +72,7 @@ async function visit({ from, to }) {
           now = await panel();
           const at = `${title}, ${mode}, ${size.join('x')}`;
           if (now.detailed !== (mode === 'paused')) fail(`${at}: wrong layout`);
+          if (now.keys) fail(`${at}: the legend does not fit`);
           if (now.down > 0 || now.sideways > 0 || now.figures > 0) fail(`${at}: overflows by ${now.down} down, ${now.sideways} sideways, figures ${now.figures}`);
           if (shots) {
             await shoot(path.join(shots, `${String(n).padStart(2, '0')}-${mode}-${size[1]}.png`));

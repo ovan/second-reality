@@ -11,9 +11,10 @@
       <canvas id="screen" width="320" height="200"></canvas>
       <div id="hud" class="hidden"></div>
       <div id="keys">
-        <span><kbd>Space</kbd> <span id="space-label">pause</span></span>
+        <span><kbd>Space</kbd> <span id="space-label">pause for details</span></span>
         <span class="arrows"><kbd>←</kbd> <kbd>→</kbd> frame</span>
         <span class="arrows"><kbd>↑</kbd> <kbd>↓</kbd> section</span>
+        <span><kbd>E</kbd> <span id="notes-label">hide notes</span></span>
         <span><kbd>F</kbd> <span id="watch-label">full screen</span></span>
       </div>
     </main>
@@ -21,12 +22,17 @@
     <div id="landing">
       <header>
         <h1><canvas id="logo" role="img" aria-label="Second Reality"></canvas></h1>
-        <p>By Future Crew, 1993. Rewritten for the browser from the original source code.</p>
+        <p>By Future Crew, 1993. Rewritten for the browser from the original source code. 16 minutes, with sound.</p>
+        <p id="status" role="status"></p>
       </header>
       <nav class="choices">
         <button id="start" class="choice">
-          <b><span id="start-title">Watch the demo</span> <kbd>Space</kbd></b>
-          <span id="start-text">16 minutes, with sound. Notes beside it show what is going on. Pause for the full story, or press F for the demo alone.</span>
+          <b>Watch with notes <kbd>Space</kbd></b>
+          The demo on one side, what is going on right now on the other. Pause for details.
+        </button>
+        <button id="start-full" class="choice">
+          <b>Watch in full screen <kbd>F</kbd></b>
+          Only the demo, nothing beside it. Press E if you get curious about how something works.
         </button>
         <a id="intro" class="choice" href="./intro.html">
           <b>See how it works <kbd>I</kbd></b>
