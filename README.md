@@ -3,6 +3,22 @@
 A port of Future Crew's Second Reality (1993) to the browser, written to stay
 close to the original code (released into the public domain in 2013).
 
+## Why
+
+Second Reality won the PC demo competition at Assembly '93. I first saw it a year
+later, at Assembly '94. I was 12, and a friend had dragged me along for company.
+It inspired me thoroughly, and is no small part of why I got into the demoscene
+and programming, went on to study computer science, and made building software my
+career.
+
+I wanted to finally learn how the magic worked: how this was done when computers
+were slow, 3D graphics cards were not yet in ordinary PCs, and there were
+certainly no LLMs. Claude wrote the code of this port. The explanations that run
+beside the demo are there because I wanted to understand it.
+
+This is an homage to a wonderful piece of engineering and art that had a huge
+influence on my life. Thank you, Future Crew.
+
 ## Run
 
     npm install
@@ -51,6 +67,15 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `C` ope
   section jumps and chapters (`node tests/replay.mjs --update` accepts new cues);
   `npm run test:layout` checks the panel and
   `npm run test:intro` the start page, the chapter list and the introduction, in headless Chrome.
+
+## Credits and licenses
+
+The code of this port is in the public domain, like the original (`LICENSE`).
+
+Second Reality is by Future Crew: Psi, Trug and Wildfire (code), Marvel and
+Pixel (graphics), Purple Motion and Skaven (music), Abyss and Gore (additional
+design). This port is unofficial. The music player is chiptune3 with libopenmpt.
+`public/licenses.txt` has the details, and is linked from the start page.
 
 ## Notes
 

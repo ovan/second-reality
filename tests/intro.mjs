@@ -70,8 +70,13 @@ try {
         i.valueAsNumber = +i.min + (+i.max - +i.min) * (i.valueAsNumber > (+i.max + +i.min) / 2 ? 0.4 : 0.8);
         i.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
-      await sleep(60);
-      if ((await screen()) !== before) changed++;
+      // An animated chapter may take a moment to get to its next picture.
+      let same = true;
+      for (let i = 0; i < 10 && same; i++) {
+        await sleep(60);
+        same = (await screen()) === before;
+      }
+      if (!same) changed++;
     }
     if (!changed) fail(`${id}: the controls do nothing`);
     if (shots) await shoot(path.join(shots, `${id}-used.png`));
