@@ -1,0 +1,17 @@
+/* Colors and picture frames, used by the demo page and the introduction. */
+:root { --bg: #141312; --ink: #ece9e3; --dim: #9b968c; --line: #37342f; --amber: #ffb52e; }
+* { box-sizing: border-box; }
+.hidden { display: none !important; }
+.figures, .fig-stack { display: flex; flex-direction: column; gap: 16px; }
+.fig-row { display: flex; gap: 10px; }
+.fig-row > .fig { flex: 1 1 0; min-width: 0; }
+.fig-row.grid { display: grid; grid-template-columns: 1fr 1fr; }
+.fig { margin: 0; }
+.fig.tall { max-width: 46vh; } /* keeps the panel within the window height */
+.fig figcaption { color: var(--dim); font-size: 13px; line-height: 1.3; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+.fig.active figcaption { color: var(--amber); }
+.fig-frame { position: relative; overflow: hidden; outline: 1px solid var(--line); }
+.fig.active .fig-frame { outline-color: var(--amber); }
+.fig canvas { display: block; width: 100%; }
+.window { position: absolute; border: 2px solid var(--amber); pointer-events: none; }
+kbd { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 3px; background: rgb(0 0 0 / 0.6); box-shadow: inset 0 0 0 1px #57534b; font: 12px/20px system-ui, sans-serif; text-align: center; }

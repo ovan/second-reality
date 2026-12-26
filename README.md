@@ -6,9 +6,12 @@ close to the original code (released into the public domain in 2013).
 ## Run
 
     npm install
-    npm run dev          # http://localhost:5173, click or press Space to start
+    npm run dev          # http://localhost:5173
 
-Plays the whole demo, about 16 minutes, in twenty parts: `alku`, `ships`, `boom`, `title`, `glenz`,
+The start page offers the demo (`Space`) or an interactive introduction to how
+a VGA card makes a picture (`I`, or `/intro.html`). It returns when the demo ends.
+
+The demo plays in full, about 16 minutes, in twenty parts: `alku`, `ships`, `boom`, `title`, `glenz`,
 `tunnel`, `techno`, `panic`, `forest`, `lens`, `plasma`, `cube`, `dots`,
 `water`, `coman`, `jelly`, `city`, `endlogo`, `credits`, `greetings`. Only the
 setup screen and the hidden starfield are left out. `PLAN.md` says how it was built.
@@ -36,13 +39,16 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `F` sho
   `views.ts` draws them from the VGA state. While playing, a note is one line;
   paused, it opens up with the full text and the code. Our code excerpts are cut
   from the source between `// @code <id>` and `// @end`.
+- `intro.html`, `src/intro/`: the introduction. Each chapter in `chapters.ts` has
+  its own `Vga`, the same model the demo runs on, and controls that change it.
 - A frame depends only on its number (music position comes from a row table), so
   `Runner.seek()` can reach any frame by replaying the part. Parts whose frames
   leave no trace skip drawing while `dis.replaying` says more frames follow.
 - `tools/`: asset extraction from `reference/SecondReality` (`npm run assets`).
 - `tests/`: `npm test` replays the timeline and checks section cues, seeking and
   section jumps (`node tests/replay.mjs --update` accepts new cues);
-  `npm run test:layout` checks the panel in headless Chrome.
+  `npm run test:layout` checks the panel and
+  `npm run test:intro` the start page and the introduction, in headless Chrome.
 
 ## Notes
 

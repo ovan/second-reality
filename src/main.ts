@@ -6,6 +6,7 @@ import { Runner } from './core/runner';
 import { Vga } from './core/vga';
 import { NOTES } from './explain/notes';
 import { Panel } from './explain/panel';
+import { drawLogo } from './logo';
 import { SONGS, TIMELINE } from './timeline';
 
 /** How far into a section a paused jump lands: 1.5 s, less than any section lasts. */
@@ -19,7 +20,10 @@ const startRow = Number(params.get('row') ?? TIMELINE[first].row);
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const hud = document.getElementById('hud') as HTMLDivElement;
+const landing = document.getElementById('landing') as HTMLDivElement;
 const startButton = document.getElementById('start') as HTMLButtonElement;
+const startTitle = document.getElementById('start-title') as HTMLSpanElement;
+const startText = document.getElementById('start-text') as HTMLSpanElement;
 const keys = document.getElementById('keys') as HTMLDivElement;
 const spaceLabel = document.getElementById('space-label') as HTMLSpanElement;
 if (params.has('debug')) hud.classList.remove('hidden');
@@ -130,6 +134,8 @@ addEventListener('keydown', (e) => {
     hud.classList.toggle('hidden');
   } else if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
     setWatching(!watching);
+  } else if ((e.key === 'i' || e.key === 'I') && (state === 'idle' || state === 'ended')) {
+    document.getElementById('intro')!.click();
   } else if (e.key === 'e' || e.key === 'E') {
     panel.toggle();
   }
@@ -150,12 +156,15 @@ function jumpSection(direction: 1 | -1): void {
   }
 }
 
+if (first) startTitle.textContent = `Watch from: ${parts[0].name}`;
+void drawLogo(document.getElementById('logo') as HTMLCanvasElement);
+
 startButton.addEventListener('click', () => void play());
 
 async function play(): Promise<void> {
   if (state === 'loading' || state === 'running') return;
   state = 'loading';
-  startButton.textContent = 'Loading...';
+  startTitle.textContent = 'Loading...';
   try {
     if (!player) {
       const ctx = new AudioContext();
@@ -172,10 +181,11 @@ async function play(): Promise<void> {
   } catch (e) {
     console.error(e);
     state = 'idle';
-    startButton.textContent = `Could not start: ${e instanceof Error ? e.message : e}`;
+    startTitle.textContent = 'Could not start';
+    startText.textContent = `${e instanceof Error ? e.message : e}`;
     return;
   }
-  startButton.remove();
+  landing.classList.add('hidden');
   state = 'running';
   updateKeys();
 }
@@ -202,6 +212,9 @@ function loop(): void {
     if (!runner.part) {
       state = 'ended';
       music.stop();
+      startTitle.textContent = 'Watch again';
+      landing.classList.add('again');
+      landing.classList.remove('hidden');
       updateKeys();
     }
   }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Second Reality (browser port)</title>
+    <title>Second Reality</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -18,7 +18,22 @@
       </div>
     </main>
     <aside id="panel"></aside>
-    <button id="start">Click or press Space to start<br />Pause at any time for the full explanation and the code</button>
+    <div id="landing">
+      <header>
+        <h1><canvas id="logo" role="img" aria-label="Second Reality"></canvas></h1>
+        <p>By Future Crew, 1993. Rewritten for the browser from the original source code.</p>
+      </header>
+      <nav class="choices">
+        <button id="start" class="choice">
+          <b><span id="start-title">Watch the demo</span> <kbd>Space</kbd></b>
+          <span id="start-text">16 minutes, with sound. Notes beside it show what is going on. Pause for the full story, or press F for the demo alone.</span>
+        </button>
+        <a id="intro" class="choice" href="./intro.html">
+          <b>See how it works <kbd>I</kbd></b>
+          Seven small experiments with memory, windows and palettes, the ideas behind every effect. Good before the demo, or after.
+        </a>
+      </nav>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
