@@ -2,6 +2,7 @@
 // build time, between "// @code <id>" and "// @end", so it cannot go stale.
 
 import forestSource from '../parts/forest/index.ts?raw';
+import lensSource from '../parts/lens/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
 import technoSource from '../parts/techno/index.ts?raw';
 import tunnelSource from '../parts/tunnel/index.ts?raw';
@@ -16,6 +17,7 @@ const OURS: Record<string, [string, string]> = {
   tunnel: ['src/parts/tunnel/index.ts', tunnelSource],
   techno: ['src/parts/techno/index.ts', technoSource],
   panic: ['src/parts/panic/index.ts', panicSource],
+  lens: ['src/parts/lens/index.ts', lensSource],
   forest: ['src/parts/forest/index.ts', forestSource],
 };
 

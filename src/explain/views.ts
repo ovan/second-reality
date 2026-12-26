@@ -4,6 +4,7 @@
 
 import type { Dis } from '../core/dis';
 import type { Vga } from '../core/vga';
+import { drawLens } from '../parts/lens';
 
 export type ViewSpec =
   | { kind: 'layers'; layers: { label: string; mask: number }[] }
@@ -15,7 +16,12 @@ export type ViewSpec =
   | { kind: 'queue' }
   | { kind: 'track' }
   | { kind: 'bend' }
-  | { kind: 'thirds' };
+  | { kind: 'thirds' }
+  | { kind: 'curtain' }
+  | { kind: 'lens' }
+  /** The walk through the texture; rows shows every tenth screen row. */
+  | { kind: 'walk'; rows: boolean }
+  | { kind: 'copies' };
 
 export interface View {
   el: HTMLElement;
@@ -387,6 +393,146 @@ function thirdsView(): View {
   };
 }
 
+/** Halves the brightness of a pixel. */
+const dim = (c: number) => 0xff000000 | ((c >> 1) & 0x7f7f7f);
+
+/** The whole picture in memory with the two moving points of every line. */
+function curtainView(): View {
+  const fig = new Figure('The picture in memory, and the two points per line', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const c = dis.probe.curtain;
+      if (!c) return;
+      const lut = dacPixels(vga);
+      for (let i = 0; i < 64000; i++) fig.px[i] = dim(lut[c.back[i]]);
+      for (let y = 0; y < 200; y++) {
+        for (const edge of [c.left, c.right]) {
+          const x = edge[y] >> 6;
+          for (let k = -1; k <= 1; k++) if (x + k >= 0 && x + k < 320) fig.px[y * 320 + x + k] = AMBER_PX;
+        }
+      }
+      fig.flush();
+    },
+  };
+}
+
+/** The lens over a checkerboard, and the picture pixels it reads. */
+function lensView(): View {
+  const board = new Figure('The same table over a checkerboard', 320, 200);
+  const source = new Figure('Picture pixels the glass shows (amber)', 320, 200);
+  const el = element('div', 'fig-stack');
+  el.append(board.el, source.el);
+  const square = (a: number) => (((a % 320) >> 4) + (Math.floor(a / 320) >> 4)) & 1;
+  const COLORS = [0xff2b2826, 0xff8c8782, 0xff5a3a26, 0xffd8b08a]; // dark, light, and both through glass
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.lens;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      for (let i = 0; i < 64000; i++) {
+        board.px[i] = COLORS[square(i)];
+        source.px[i] = dim(lut[p.back[i]]);
+      }
+      drawLens(p.shape, p.x, p.y, (to, from, tint) => {
+        if (!tint) return;
+        if (to < 64000) board.px[to] = COLORS[2 + square(from)];
+        if (from < 64000) source.px[from] = AMBER_PX;
+      });
+      board.flush();
+      source.flush();
+    },
+  };
+}
+
+type Point = [number, number];
+
+/** Traces screen rows (as lines in a figure) from texture coordinates. */
+function strokeRows(ctx: CanvasRenderingContext2D, lines: [Point, Point][], width: number, color: string): void {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  for (const [a, b] of lines) {
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+  }
+  ctx.stroke();
+}
+
+/** The endlessly repeating texture with the screen's outline lying on it. */
+function walkView(rows: boolean): View {
+  const [W, H] = [320, 240];
+  const fig = new Figure(rows ? 'Every tenth screen row, on the picture' : 'The screen, lying on the picture', W, H);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const p = dis.probe.roto;
+      if (!p) return;
+      const at = (sx: number, sy: number): Point => [
+        p.x + p.pixel[0] * sx + p.row[0] * sy,
+        p.y + p.pixel[1] * sx + p.row[1] * sy,
+      ];
+      const [cx, cy] = at(80, 50);
+      // Zooms out when needed, so that the outline always fits.
+      const texels = Math.max(2, Math.hypot(...p.pixel) * 1.05);
+      const lut = dacPixels(vga);
+      for (let y = 0; y < H; y++) {
+        const v = Math.floor(cy + (y - H / 2) * texels) & 255;
+        for (let x = 0; x < W; x++) {
+          const u = Math.floor(cx + (x - W / 2) * texels) & 255;
+          fig.px[y * W + x] = dim(lut[p.rotpic[(v << 8) | u]]);
+        }
+      }
+      fig.flush();
+      const view = (sx: number, sy: number): Point => {
+        const [u, v] = at(sx, sy);
+        return [(u - cx) / texels + W / 2, (v - cy) / texels + H / 2];
+      };
+      const corners = [view(0, 0), view(160, 0), view(160, 100), view(0, 100)];
+      if (rows) {
+        const lines = Array.from({ length: 11 }, (_, i): [Point, Point] => [view(0, i * 10), view(160, i * 10)]);
+        strokeRows(fig.ctx, lines, 1.5, AMBER);
+      } else {
+        strokeRows(fig.ctx, corners.map((c, i): [Point, Point] => [c, corners[(i + 1) & 3]]), 1.5, AMBER);
+      }
+      strokeRows(fig.ctx, [[corners[0], corners[1]]], 4, AMBER); // the top of the screen
+    },
+  };
+}
+
+/** Both copies of the texture; the one in use shows the direction of a row. */
+function copiesView(): View {
+  const S = 256;
+  const upright = new Figure('Upright', S, S, '1 / 1');
+  const turned = new Figure('Turned by 90 degrees', S, S, '1 / 1');
+  return {
+    el: row(upright, turned),
+    update(vga, dis) {
+      const p = dis.probe.roto;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      const length = Math.hypot(...p.pixel);
+      const [u, v] = [(p.pixel[0] / length) * 90, (p.pixel[1] / length) * 90];
+      [upright, turned].forEach((fig, i) => {
+        const used = p.turned === (i === 1);
+        const pic = i ? p.rotpic90 : p.rotpic;
+        for (let k = 0; k < S * S; k++) fig.px[k] = used ? lut[pic[k]] : dim(dim(lut[pic[k]]));
+        fig.active = used;
+        fig.flush();
+        if (!used) return;
+        const [dx, dy] = i ? [-v, u] : [u, v];
+        const tip: Point = [128 + dx, 128 + dy];
+        const barb = (side: number): Point => [
+          tip[0] - dx * 0.25 + side * dy * 0.18,
+          tip[1] - dy * 0.25 - side * dx * 0.18,
+        ];
+        strokeRows(fig.ctx, [[[128 - dx, 128 - dy], tip], [tip, barb(1)], [tip, barb(-1)]], 6, AMBER);
+      });
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -399,5 +545,9 @@ export function createView(spec: ViewSpec): View {
     case 'track': return trackView();
     case 'bend': return bendView();
     case 'thirds': return thirdsView();
+    case 'curtain': return curtainView();
+    case 'lens': return lensView();
+    case 'walk': return walkView(spec.rows);
+    case 'copies': return copiesView();
   }
 }

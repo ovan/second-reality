@@ -13,5 +13,11 @@
   "forest.scroll": "42:0",
   "forest.tint": "43:29",
   "forest.thirds": "44:43",
-  "end": "45:60"
+  "lens.curtain": "45:61",
+  "lens.table": "48:44",
+  "lens.tint": "51:5",
+  "lens.rotate": "52:30",
+  "lens.row": "55:36",
+  "lens.turned": "58:10",
+  "end": "60:46"
 }

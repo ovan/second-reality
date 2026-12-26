@@ -1,3 +1,4 @@
+import type { LensProbe, RotoProbe } from '../parts/lens';
 import type { Music } from './music';
 import { FRAME_RATE } from './vga';
 
@@ -9,6 +10,10 @@ export interface Probe {
   /** Plane holding this frame's image, and the age step between planes. */
   newestPlane: number;
   echoFrames: number;
+  /** The picture, and how far the two edges are on each line (x * 64). */
+  curtain: { back: Uint8Array; left: Int16Array; right: Int16Array } | null;
+  lens: LensProbe | null;
+  roto: RotoProbe | null;
   /** The flat text, its three address tables, the one drawn last, and a column to follow. */
   forest: { text: Uint8Array; pos: Uint16Array[]; third: number; column: number } | null;
 }
@@ -23,10 +28,17 @@ export class Dis {
    */
   private mframe = 0;
   exitRequested = false;
+  /**
+   * True while seeking runs through frames nobody will see. A part may then
+   * skip drawing a frame if the next one replaces all of it.
+   */
+  replaying = false;
 
   // Not in the original: what the explanation panel follows.
   phase = '';
-  readonly probe: Probe = { tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null };
+  readonly probe: Probe = {
+    tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
+  };
 
   constructor(private readonly music: Music) {}
 

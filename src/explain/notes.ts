@@ -147,4 +147,55 @@ export const NOTES: Record<string, Note> = {
     cue: (row) => row === 53,
     views: [{ kind: 'thirds' }],
   },
+  'lens.curtain': {
+    title: 'Two pixels per line, moving fast',
+    still: 32, // the picture is complete after 80 frames
+    line: 'Two jagged edges uncover the picture.',
+    text: 'Nothing slides here. On each line two points run outward from the middle and copy the picture pixels they pass over. The right point is faster near the bottom and the left one near the top, which gives the edges their slant.',
+    music: 'Starts 4 rows before a marker',
+    cue: (row) => row === 60,
+    views: [{ kind: 'curtain' }],
+  },
+  'lens.table': {
+    title: 'The lens is a list of addresses',
+    line: 'Each glass pixel borrows a nearby one.',
+    text: 'No optics are calculated while it runs. For every pixel inside the ball, a table says which nearby pixel of the picture to show instead. The checkerboard goes through the same table, so you can see how it bends things. The bounce was recorded in advance too.',
+    music: 'Starts 20 rows before a marker',
+    cue: (row) => row === 44,
+    views: [{ kind: 'lens' }],
+  },
+  'lens.tint': {
+    title: 'Glass made of spare colors',
+    line: 'Same picture, three bluer palettes.',
+    text: 'The picture uses only 64 of the 256 colors. The other 192 hold three copies of them with more and more blue added. Setting one or two bits in a pixel picks a copy, so the glass and its highlights stay see-through at no extra cost.',
+    music: 'No cues while it bounces',
+    views: [
+      { kind: 'palette', title: 'Picture colors', entries: [4, 12, 20, 28, 36, 44, 52, 60] },
+      { kind: 'palette', title: 'Glass: plus 64', entries: [68, 76, 84, 92, 100, 108, 116, 124] },
+      { kind: 'palette', title: 'Highlight: plus 128', entries: [132, 140, 148, 156, 164, 172, 180, 188] },
+      { kind: 'palette', title: 'Bright highlight: plus 192', entries: [196, 204, 212, 220, 228, 236, 244, 252] },
+    ],
+  },
+  'lens.rotate': {
+    title: 'Turning by walking at an angle',
+    still: 230, // before that it looks between two faces
+    line: 'The amber frame is what you see.',
+    text: 'The picture never turns. The screen is read out of it along slanted lines: the direction of the walk rotates the image and the length of each step zooms it. The picture is 256 pixels wide and tall, so addresses wrap around and it repeats forever.',
+    music: 'Runs a fixed 2,000 frames',
+    views: [{ kind: 'walk', rows: false }],
+  },
+  'lens.row': {
+    title: 'One row, used a hundred times',
+    line: 'Every row takes the same steps.',
+    text: 'All rows are parallel, so the 160 steps along a row are worked out once per frame. The original writes them straight into its own drawing code as constants, so each pixel is a single memory read. Pixels are also two wide and four lines tall, which leaves only 16,000 to draw.',
+    music: 'Runs a fixed 2,000 frames',
+    views: [{ kind: 'walk', rows: true }],
+  },
+  'lens.turned': {
+    title: 'A spare copy lying on its side',
+    line: 'It switches copies as it turns.',
+    text: 'Walking down a picture jumps 256 bytes per pixel, which is hard on a small 1993 memory cache. So there is a second copy turned by 90 degrees, and each frame uses the one where the walk runs more along the rows than across them.',
+    music: 'Fades to white over the last 128 frames',
+    views: [{ kind: 'copies' }],
+  },
 };

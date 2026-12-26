@@ -22,6 +22,12 @@ const spec = {
   'forest.scroll': ['FOREST/ROUTINES.ASM', ['mov gs,dx', '@a: lodsw', 'jnz @a']],
   'forest.tint': ['FOREST/READ2.PAS', ['close(f);', 'for x := 0 to sizeof(fbuf)', 'for x := 0 to sizeof(fbuf)'], ['move(pal,fpal,768);', 'fillchar(fpal,32*3', 'fillchar(fpal[128*3]']],
   'forest.thirds': ['FOREST/READ2.PAS', ['call putrouts', '2:begin', 'if scp < 639'], ['{ Loppu looppi }', 'scr(sss);', 'if sss = 2']],
+  'lens.curtain': ['LENS/MAIN.C', ['a=frame*2;', 'x=firfade1[y]>>6;', 'firfade2[y]+=firfade2a[y];']],
+  'lens.table': ['LENS/ASM.ASM', ['PUBLIC _dorow2', '@@3: mov bx,fs:[bp+2]', 'jnz @@3']],
+  'lens.tint': ['LENS/MAIN.C', ['lensys=lenshig/2;', 'for(i=1;i<4;i++)', 'palette[a+i*64*3+2]=c;']],
+  'lens.rotate': ['LENS/ASM.ASM', ['PUBLIC _rotate', '@@2: mov ebx,cs:ypos', 'mov si,bx']],
+  'lens.row': ['LENS/ASM.ASM', ['PUBLIC _rotate', 'add si,cx', 'mov word ptr cs:[OFFSET @@moda+zzz+2],ax'], ['PUBLIC _rotate', '@@moda: zzz=1000h', 'ENDM']],
+  'lens.turned': ['LENS/ASM.ASM', ['PUBLIC _rotate', 'cmp ecx,edx', 'mov cs:ypos,edx']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');

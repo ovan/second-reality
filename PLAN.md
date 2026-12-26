@@ -1,6 +1,7 @@
 # Plan: the rest of the demo
 
-4 of 22 parts are done (dot tunnel, Techno, Panicfake, mountain scroller). Everything set to
+6 of 22 parts are done (dot tunnel, Techno, Panicfake, mountain scroller, lens
+and rotozoomer, which are one program in the original). Everything set to
 MUSIC1 comes first, then the intro and ending, which share a 3D engine and
 need a second song.
 
@@ -19,8 +20,8 @@ after step 4 all of MUSIC1; after step 7 the whole demo.
 
 ## Shared work, done when a step first needs it
 
-- Step 1: timing, replay and layout checks in the project (done); more points
-  to replay from, once a jump takes noticeably longer than now (0.15 s).
+- Step 1: timing, replay and layout checks in the project (done); jumps
+  stay quick by not drawing frames that are only replayed (`dis.replaying`).
 - Step 2: VGA settings that change partway down the screen.
 - Step 5: a second song. MUSIC0 holds several pieces in one file: the intro
   starts at order 0, the ending at order 18.

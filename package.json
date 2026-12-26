@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "vendor": "node tools/vendor.mjs",
-    "assets": "node tools/extract-tunnel.mjs && node tools/extract-techno.mjs && node tools/extract-forest.mjs && node tools/convert-music.mjs reference/SecondReality/MAIN/MUSIC0.S3M public/music/music0.s3m public/music/music0.sync.json && node tools/convert-music.mjs reference/SecondReality/MAIN/MUSIC1.S3M public/music/music1.s3m public/music/music1.sync.json && node tools/music-timeline.mjs public/music/music1.s3m public/music/music1.rows.json && node tools/extract-excerpts.mjs",
+    "assets": "node tools/extract-tunnel.mjs && node tools/extract-techno.mjs && node tools/extract-forest.mjs && node tools/extract-lens.mjs && node tools/convert-music.mjs reference/SecondReality/MAIN/MUSIC0.S3M public/music/music0.s3m public/music/music0.sync.json && node tools/convert-music.mjs reference/SecondReality/MAIN/MUSIC1.S3M public/music/music1.s3m public/music/music1.sync.json && node tools/music-timeline.mjs public/music/music1.s3m public/music/music1.rows.json && node tools/extract-excerpts.mjs",
     "predev": "npm run vendor",
     "dev": "vite",
     "prebuild": "npm run vendor",

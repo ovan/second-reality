@@ -54,5 +54,29 @@
   "forest.thirds": {
     "file": "FOREST/READ2.PAS",
     "text": "2:begin\n   asm\n    mov   dx,seg hback\n    mov   ax,seg posi3\n    mov   si,offset posi3\n    mov   cx,seg font\n    mov   bx,offset font\n    call  putrouts\n   end;\n   move(font[1],font[0],237*31);\n   for ff := 0 to 30 do font[ff*237+236] := fbuf[ff*640+scp];\n   if scp < 639 then inc(scp);\n\nscr(sss);\nif sss = 2 then sss := 0 else inc(sss);"
+  },
+  "lens.curtain": {
+    "file": "LENS/MAIN.C",
+    "text": "x=firfade1[y]>>6;\ncp[x]=dp[x];\nx=firfade2[y]>>6;\ncp[x]=dp[x];\nfirfade1[y]+=firfade1a[y];\nfirfade2[y]+=firfade2a[y];"
+  },
+  "lens.table": {
+    "file": "LENS/ASM.ASM",
+    "text": "@@3:    mov    bx,fs:[bp+2]\n    mov    al,ds:[bx+di]\n    or    al,dl\n    mov    bx,fs:[bp]\n    add    bp,4\n    mov    es:[bx+si],al\n    dec    cx\n    jnz    @@3"
+  },
+  "lens.tint": {
+    "file": "LENS/MAIN.C",
+    "text": "for(i=1;i<4;i++)\n{\n    r=*cp++;\n    g=*cp++;\n    b=*cp++;\n    for(a=0;a<64*3;a+=3)\n    {\n        c=r+palette[a+0];\n        if(c>63) c=63;\n        palette[a+i*64*3+0]=c;\n        c=g+palette[a+1];\n        if(c>63) c=63;\n        palette[a+i*64*3+1]=c;\n        c=b+palette[a+2];\n        if(c>63) c=63;\n        palette[a+i*64*3+2]=c;"
+  },
+  "lens.rotate": {
+    "file": "LENS/ASM.ASM",
+    "text": "@@2:    mov    ebx,cs:ypos\n    add    ebx,cs:yadd\n    mov    cs:ypos,ebx\n    shr    ebx,8\n    mov    eax,cs:xpos\n    add    eax,cs:xadd\n    mov    cs:xpos,eax\n    shr    eax,16\n    mov    bl,al\n    mov    si,bx"
+  },
+  "lens.row": {
+    "file": "LENS/ASM.ASM",
+    "text": "add    si,cx\nadc    al,bl\nadd    di,dx\nadc    ah,bh\nmov    word ptr cs:[OFFSET @@moda+zzz+2],ax\n\n@@moda:    zzz=1000h\n    REPT    ZOOMXW/4\n    mov    al,ds:[si+1234h]  ;4\n    mov    ah,ds:[si+1234h]  ;4\n    mov    es:[di+zzz],ax  ;5\n    zzz=zzz+2\n    ENDM"
+  },
+  "lens.turned": {
+    "file": "LENS/ASM.ASM",
+    "text": "@@s2:    cmp    ecx,edx\n    jle    @@s3\n\n    mov    ds,cs:_rotpic90[2]\n    xchg    eax,ebx\n    neg    eax\n    mov    ecx,cs:xpos\n    mov    edx,cs:ypos\n    xchg    ecx,edx\n    neg    ecx\n    mov    cs:xpos,ecx\n    mov    cs:ypos,edx"
   }
 }

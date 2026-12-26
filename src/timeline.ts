@@ -1,5 +1,6 @@
 import type { Part } from './core/runner';
 import { forest } from './parts/forest';
+import { lensPart } from './parts/lens';
 import { panic } from './parts/panic';
 import { techno } from './parts/techno';
 import { tunnel } from './parts/tunnel';
@@ -10,6 +11,7 @@ import { tunnel } from './parts/tunnel';
 //  - Techno: waits for the marker at order 19 (musplus -4, order 18 row 60).
 //  - Panic: Techno holds its last picture until just before order 38.
 //  - Forest: the loader starts it at the marker before order 42.
+//  - Lens: starts when Forest has faded out, 4 rows before the next marker.
 interface TimelineEntry {
   id: string;
   part: Part;
@@ -23,4 +25,5 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 'techno', part: techno, order: 18, row: 56 },
   { id: 'panic', part: panic, order: 37, row: 56 },
   { id: 'forest', part: forest, order: 42, row: 0 },
+  { id: 'lens', part: lensPart, order: 45, row: 60 },
 ];
