@@ -1,0 +1,465 @@
+{
+ "source": "MUSIC0.S3M",
+ "title": "UnreaL ][ - The 2ND Reality",
+ "initialSpeed": 6,
+ "initialTempo": 125,
+ "orders": [
+  0,
+  1,
+  9,
+  10,
+  19,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  11,
+  13,
+  31,
+  31,
+  255,
+  255,
+  50,
+  51,
+  49,
+  48,
+  52,
+  72,
+  47,
+  70,
+  71,
+  254,
+  14,
+  15,
+  16,
+  17,
+  28,
+  21,
+  24,
+  30,
+  23,
+  20,
+  20,
+  35,
+  35,
+  29,
+  36,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  45,
+  61,
+  68,
+  20,
+  20,
+  33,
+  33,
+  24,
+  69,
+  255,
+  25,
+  26,
+  53,
+  54,
+  255,
+  63,
+  64,
+  65,
+  66,
+  67,
+  45,
+  61,
+  62,
+  255,
+  255
+ ],
+ "plusMarkerOrderIndices": [
+  27
+ ],
+ "orderZplus": [
+  {
+   "order": 0,
+   "pattern": 0,
+   "zplus": 0
+  },
+  {
+   "order": 1,
+   "pattern": 1,
+   "zplus": 0
+  },
+  {
+   "order": 2,
+   "pattern": 9,
+   "zplus": 0
+  },
+  {
+   "order": 3,
+   "pattern": 10,
+   "zplus": 0
+  },
+  {
+   "order": 4,
+   "pattern": 19,
+   "zplus": 0
+  },
+  {
+   "order": 5,
+   "pattern": 2,
+   "zplus": 0
+  },
+  {
+   "order": 6,
+   "pattern": 3,
+   "zplus": 0
+  },
+  {
+   "order": 7,
+   "pattern": 4,
+   "zplus": 0
+  },
+  {
+   "order": 8,
+   "pattern": 5,
+   "zplus": 0
+  },
+  {
+   "order": 9,
+   "pattern": 6,
+   "zplus": 0
+  },
+  {
+   "order": 10,
+   "pattern": 7,
+   "zplus": 0
+  },
+  {
+   "order": 11,
+   "pattern": 8,
+   "zplus": 0
+  },
+  {
+   "order": 12,
+   "pattern": 11,
+   "zplus": 0
+  },
+  {
+   "order": 13,
+   "pattern": 13,
+   "zplus": 0
+  },
+  {
+   "order": 14,
+   "pattern": 31,
+   "zplus": 0
+  },
+  {
+   "order": 15,
+   "pattern": 31,
+   "zplus": 0
+  },
+  {
+   "order": 18,
+   "pattern": 50,
+   "zplus": 0
+  },
+  {
+   "order": 19,
+   "pattern": 51,
+   "zplus": 0
+  },
+  {
+   "order": 20,
+   "pattern": 49,
+   "zplus": 0
+  },
+  {
+   "order": 21,
+   "pattern": 48,
+   "zplus": 0
+  },
+  {
+   "order": 22,
+   "pattern": 52,
+   "zplus": 0
+  },
+  {
+   "order": 23,
+   "pattern": 72,
+   "zplus": 0
+  },
+  {
+   "order": 24,
+   "pattern": 47,
+   "zplus": 0
+  },
+  {
+   "order": 25,
+   "pattern": 70,
+   "zplus": 0
+  },
+  {
+   "order": 26,
+   "pattern": 71,
+   "zplus": 1
+  },
+  {
+   "order": 28,
+   "pattern": 14,
+   "zplus": 2
+  },
+  {
+   "order": 29,
+   "pattern": 15,
+   "zplus": 0
+  },
+  {
+   "order": 30,
+   "pattern": 16,
+   "zplus": 0
+  },
+  {
+   "order": 31,
+   "pattern": 17,
+   "zplus": 0
+  },
+  {
+   "order": 32,
+   "pattern": 28,
+   "zplus": 0
+  },
+  {
+   "order": 33,
+   "pattern": 21,
+   "zplus": 0
+  },
+  {
+   "order": 34,
+   "pattern": 24,
+   "zplus": 0
+  },
+  {
+   "order": 35,
+   "pattern": 30,
+   "zplus": 0
+  },
+  {
+   "order": 36,
+   "pattern": 23,
+   "zplus": 0
+  },
+  {
+   "order": 37,
+   "pattern": 20,
+   "zplus": 0
+  },
+  {
+   "order": 38,
+   "pattern": 20,
+   "zplus": 0
+  },
+  {
+   "order": 39,
+   "pattern": 35,
+   "zplus": 0
+  },
+  {
+   "order": 40,
+   "pattern": 35,
+   "zplus": 0
+  },
+  {
+   "order": 41,
+   "pattern": 29,
+   "zplus": 0
+  },
+  {
+   "order": 42,
+   "pattern": 36,
+   "zplus": 0
+  },
+  {
+   "order": 43,
+   "pattern": 39,
+   "zplus": 0
+  },
+  {
+   "order": 44,
+   "pattern": 40,
+   "zplus": 0
+  },
+  {
+   "order": 45,
+   "pattern": 41,
+   "zplus": 0
+  },
+  {
+   "order": 46,
+   "pattern": 42,
+   "zplus": 0
+  },
+  {
+   "order": 47,
+   "pattern": 43,
+   "zplus": 0
+  },
+  {
+   "order": 48,
+   "pattern": 44,
+   "zplus": 0
+  },
+  {
+   "order": 49,
+   "pattern": 55,
+   "zplus": 0
+  },
+  {
+   "order": 50,
+   "pattern": 56,
+   "zplus": 0
+  },
+  {
+   "order": 51,
+   "pattern": 57,
+   "zplus": 0
+  },
+  {
+   "order": 52,
+   "pattern": 58,
+   "zplus": 0
+  },
+  {
+   "order": 53,
+   "pattern": 59,
+   "zplus": 0
+  },
+  {
+   "order": 54,
+   "pattern": 60,
+   "zplus": 0
+  },
+  {
+   "order": 55,
+   "pattern": 45,
+   "zplus": 0
+  },
+  {
+   "order": 56,
+   "pattern": 61,
+   "zplus": 0
+  },
+  {
+   "order": 57,
+   "pattern": 68,
+   "zplus": 0
+  },
+  {
+   "order": 58,
+   "pattern": 20,
+   "zplus": 0
+  },
+  {
+   "order": 59,
+   "pattern": 20,
+   "zplus": 0
+  },
+  {
+   "order": 60,
+   "pattern": 33,
+   "zplus": 0
+  },
+  {
+   "order": 61,
+   "pattern": 33,
+   "zplus": 0
+  },
+  {
+   "order": 62,
+   "pattern": 24,
+   "zplus": 0
+  },
+  {
+   "order": 63,
+   "pattern": 69,
+   "zplus": 0
+  },
+  {
+   "order": 65,
+   "pattern": 25,
+   "zplus": 0
+  },
+  {
+   "order": 66,
+   "pattern": 26,
+   "zplus": 0
+  },
+  {
+   "order": 67,
+   "pattern": 53,
+   "zplus": 0
+  },
+  {
+   "order": 68,
+   "pattern": 54,
+   "zplus": 0
+  },
+  {
+   "order": 70,
+   "pattern": 63,
+   "zplus": 0
+  },
+  {
+   "order": 71,
+   "pattern": 64,
+   "zplus": 0
+  },
+  {
+   "order": 72,
+   "pattern": 65,
+   "zplus": 0
+  },
+  {
+   "order": 73,
+   "pattern": 66,
+   "zplus": 0
+  },
+  {
+   "order": 74,
+   "pattern": 67,
+   "zplus": 0
+  },
+  {
+   "order": 75,
+   "pattern": 45,
+   "zplus": 0
+  },
+  {
+   "order": 76,
+   "pattern": 61,
+   "zplus": 0
+  },
+  {
+   "order": 77,
+   "pattern": 62,
+   "zplus": 0
+  }
+ ],
+ "zCommands": [],
+ "notes": [
+  "orders: raw order list; 254 (0xFE) is a \"+++\" marker, 255 (0xFF) ends the song.",
+  "orderZplus: for each pattern entry of the order list, the _np_zplus value the STMIK player computes when playback reaches it sequentially (bit 1: previous entry is a 0xFE marker, bit 0: next entry is a 0xFE marker).",
+  "zCommands: every Z (command 26) event; the player copies its param into _np_zinfo.",
+  "DIS muscode/musplus: musplus = -32 if zplus==0; row-64 (min -32) if zplus==1; row if row<32 else -32 if zplus==2; if zplus==3 it acts like 1 when row>32, else like 2."
+ ]
+}

@@ -1,0 +1,46 @@
+{
+  "tunnel.queue": {
+    "file": "TUNNELI/TUN10.PAS",
+    "text": "putki[100].x := cosit[sy and 2047]-sinit[sy*3 and 4095]-cosit[sx and 2047];\nputki[100].y := sinit[sx*2 and 4095]-cosit[sx and 2047]+sinit[y and 4095];\nmove(putki[1],putki[0],ofs(putki[100])-ofs(putki[0]));\ninc(sy);\ninc(sx);"
+  },
+  "tunnel.dots": {
+    "file": "TUNNELI/TUN10.PAS",
+    "text": "@a:     mov    bx,ax\n        mov    di,word ptr ds:oldpos[bx]\n        mov    byte ptr es:[di],0\n\n        mov    di,word ptr ds:[si]\n        add    di,dx\n        cmp    di,319\n        ja     @yli\n        mov    bx,bp\n        add    bx,word ptr ds:[si+2]\n        add    bx,bx\n        add    di,word ptr ds:rows[bx]\n@c:     mov    byte ptr es:[di],15\n@yli:\n        mov    bx,ax\n        mov    word ptr ds:oldpos[bx],di\n        add    si,4\n        add    ax,2\n        dec    cx\n        jnz    @a"
+  },
+  "techno.rings": {
+    "file": "TECHNO/KOEB.ASM",
+    "text": "    mov    si,cs:palanimc\n    add    si,cs:patdir\n    cmp    si,0\n    jge    @@a11\n    mov    si,8*3-3\n@@a11:    cmp    si,8*3\n    jb    @@a1\n    xor    si,si\n@@a1:    mov    cs:palanimc,si\n\nmov    si,cs:palanimc\nadd    si,OFFSET pal0\nmov    di,OFFSET pal\nmov    cx,8*3\ncall    mixpal"
+  },
+  "techno.interference": {
+    "file": "TECHNO/KOEA.ASM",
+    "text": "add    si,OFFSET pal1\nxor    al,al\nmov    cx,8*3\ncall    outpal\n\nadd    si,OFFSET pal2\nmov    al,8\nmov    cx,8*3\ncall    outpal"
+  },
+  "techno.wobble": {
+    "file": "TECHNO/KOEA.ASM",
+    "text": "mov    bx,cs:_sin1024[bp]\nsar    bx,3\nmov    bh,cs:sinuspower\nmovsx    ax,byte ptr cs:power0[bx]\nsub    ax,cs:scrnposl\nadd    ax,cs:overx\nmov    bx,ax\nand    bx,7\nshl    bx,1\nneg    bx\nmov    ds,cs:circles[bx+7*2]\nsar    ax,3\nadd    si,ax\nadd    si,cs:overya\n\nmov    bx,cs:scrnpos\nmov    dx,3d4h\nmov    al,0ch\nmov    ah,bh\nout    dx,ax\ninc    al\nmov    ah,bl"
+  },
+  "techno.columns": {
+    "file": "TECHNO/KOE.C",
+    "text": "for(a=256;a>-400;a-=32)\n{\n    zly=zy;\n    zya++;\n    zy+=zya;\n    v=vram+zly*40;\n    for(y=zly;y<zy;y++)\n    {\n        memset(v+b*10,0,10);\n        v+=40;\n    }\n    if(a>=0) flash(a);\n    else flash(0);"
+  },
+  "techno.bars": {
+    "file": "TECHNO/KOE.C",
+    "text": "_asm mov dx,3c4h\n_asm mov ah,pl\n_asm mov al,2\n_asm out dx,ax\nasmdoit(vbuf,vram);\na=plv*0x20;\n_asm mov dx,3d4h\n_asm mov al,0ch\n_asm mov ah,byte ptr a\n_asm out dx,ax\nplv++; plv&=7;\nvram=(char *)(0xa0000000L+0x2000000L*(long)plv);\nif(!plv)\n{\n    pl<<=1;\n    if(pl>15) pl=1;"
+  },
+  "techno.bars2": {
+    "file": "TECHNO/KOEA.ASM",
+    "text": "@@1:    zzz=0\n    xor    dh,dh ;line starts black\n    REPT    40/2\n    mov    bl,ds:[si+zzz]\n    xor    bl,dh\n    mov    ax,cs:_blit16t[ebx*2]\n    mov    bl,ds:[si+1+zzz]\n    xor    bl,ah\n    mov    dx,cs:_blit16t[ebx*2]\n    mov    ah,dl\n    mov    es:[di+zzz],ax\n    zzz=zzz+2\n    ENDM\n    add    si,40\n    add    di,40\n    dec    cx\n    jz    @@2\n    jmp    @@1"
+  },
+  "techno.bars3": {
+    "file": "TECHNO/KOE.C",
+    "text": "if(count<333)\n{\n    while(repeat--)\n    {\n        xpos-=xposa/4;\n        if(xpos<0) xpos=0;\n        else xposa++;\n    }\n    if(xpos==0) break;\n\na=xpos/8;\n_asm mov dx,3d4h\n_asm mov ah,byte ptr a\n_asm mov al,0dh\n_asm out dx,ax"
+  },
+  "techno.troll": {
+    "file": "TECHNO/KOE.C",
+    "text": "while(!dis_exit() && count>0)\n{\n    if(xpos==320) break;\n    xpos+=xposa/4;\n    if(xpos>320) xpos=320;\n    else xposa++;\n    a=xpos/4;\n    _asm mov dx,3d4h\n    _asm mov ah,byte ptr a\n    _asm mov al,0dh\n    _asm out dx,ax\n    count-=dis_waitb();"
+  },
+  "panic.collapse": {
+    "file": "PANIC/SHUTDOWN.C",
+    "text": "for(a=32;a>2;a=a*5/6)\n    {\n    dis_waitb();\n    tw_setpalette(fadepals[63-a]);\n    for(b=a/2;b<=a;b++)\n        {\n        copyline(MK_FP(0x0a000,0),MK_FP(0x0a000,200*160-(b*320)),80);\n        copyline(MK_FP(0x0a000,0),MK_FP(0x0a000,200*160+(b*320)),80);\n        }\n    for(b=0;b<a;b++)\n        copyline(MK_FP(0x0a000,80+(400*b/a)*160),MK_FP(0x0a000,200*160+(b-a/2)*320),80);"
+  }
+}

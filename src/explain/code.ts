@@ -1,0 +1,44 @@
+// The two code excerpts for a phase. Ours is cut out of the running source at
+// build time, between "// @code <id>" and "// @end", so it cannot go stale.
+
+import panicSource from '../parts/panic/index.ts?raw';
+import technoSource from '../parts/techno/index.ts?raw';
+import tunnelSource from '../parts/tunnel/index.ts?raw';
+import original from './original.json';
+
+export interface Excerpt {
+  file: string;
+  text: string;
+}
+
+const OURS: Record<string, [string, string]> = {
+  tunnel: ['src/parts/tunnel/index.ts', tunnelSource],
+  techno: ['src/parts/techno/index.ts', technoSource],
+  panic: ['src/parts/panic/index.ts', panicSource],
+};
+
+export function originalCode(phase: string): Excerpt | null {
+  return (original as Record<string, Excerpt>)[phase] ?? null;
+}
+
+export function ourCode(phase: string): Excerpt | null {
+  const [file, source] = OURS[phase.split('.')[0]] ?? [];
+  if (!file || !source) return null;
+  const blocks: string[] = [];
+  let block: string[] | null = null;
+  for (const line of source.split('\n')) {
+    const mark = line.match(/^\s*\/\/ @(code|end)\s*(\S*)/);
+    if (mark) {
+      if (block) blocks.push(dedent(block));
+      block = mark[1] === 'code' && mark[2] === phase ? [] : null;
+    } else if (block && !/dis\.(probe|mark)|trackZ/.test(line)) {
+      block.push(line); // bookkeeping for the explanation views is left out
+    }
+  }
+  return blocks.length ? { file, text: blocks.join('\n\n') } : null;
+}
+
+function dedent(lines: string[]): string {
+  const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.search(/\S/)));
+  return lines.map((l) => l.slice(indent)).join('\n');
+}

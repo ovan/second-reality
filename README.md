@@ -1,0 +1,47 @@
+# Second Reality in the browser
+
+A port of Future Crew's Second Reality (1993) to the browser, written to stay
+close to the original code (released into the public domain in 2013).
+
+## Run
+
+    npm install
+    npm run dev          # http://localhost:5173, click or press Space to start
+
+Plays three consecutive parts: `tunnel`, `techno`, `panic`.
+
+URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
+the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
+Keys: `Space` pauses, resumes and replays, `←` and `→` step one frame (hold to
+scrub), `↑` and `↓` jump to the next and previous explained section, `E` toggles the explanations, `D` the overlay, `Esc` skips to the next part.
+
+## Layout
+
+- `src/core/vga.ts`: a model of the VGA the parts wrote to (4 bitplanes, start
+  address, line offset, pel panning, 6-bit DAC); modes planar16, Mode X, 13h.
+- `src/core/runner.ts`: parts are generators, each `yield` is one
+  `dis_waitb()`; the runner steps them at 70 Hz against the song time.
+- `src/core/dis.ts`: the DIS sync calls (`musrow`, `musplus`, `getmframe`...).
+- `src/core/music.ts`: libopenmpt (chiptune3) in an AudioWorklet.
+- `src/parts/<name>/`: one folder per part. Parts share the VGA, so one can
+  pick up the picture the previous one left (Panic does). The order and music
+  cues are in `TIMELINE` in `src/main.ts`.
+- `src/explain/`: the right side of the split screen. Parts call `dis.mark(id)`
+  when a phase starts; `notes.ts` has the text and picks live views for it, and
+  `views.ts` draws them from the VGA state. While playing, a note is one line;
+  paused, it opens up with the full text and the code. Our code excerpts are cut
+  from the source between `// @code <id>` and `// @end`.
+- A frame depends only on its number (music position comes from a row table), so
+  `Runner.seek()` can reach any frame by replaying the part.
+- `tools/`: asset extraction from `reference/SecondReality` (`npm run assets`).
+
+## Notes
+
+- The original music files store pattern data XOR-obfuscated
+  (`stored = plain ^ ((i * 4 ^ i) & 0xFF)` at offset i in each pattern block);
+  `tools/convert-music.mjs` writes standard S3M files plus a sync table.
+- `musplus` comes from the "+++" (0xFE) markers in the order list, not from a
+  pattern command.
+- `reference/` (ignored by git) holds the original source and, for comparison
+  only, covalichou/second-reality-js, which has no license: read it, don't
+  copy from it.

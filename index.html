@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Second Reality (browser port)</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="screen" width="320" height="200"></canvas>
+      <div id="hud" class="hidden"></div>
+      <div id="keys">
+        <span><kbd>Space</kbd> <span id="space-label">pause</span></span>
+        <span class="arrows"><kbd>←</kbd> <kbd>→</kbd> frame</span>
+        <span class="arrows"><kbd>↑</kbd> <kbd>↓</kbd> next / previous section</span>
+      </div>
+    </main>
+    <aside id="panel"></aside>
+    <button id="start">Click or press Space to start<br />Pause at any time for the full explanation and the code</button>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+// Cuts the short excerpts of original code shown in the paused view out of
+// reference/SecondReality and writes src/explain/original.json.
+// Each segment is [after, first line, last line]; matching starts below `after`.
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(process.argv[2] ?? 'reference/SecondReality');
+const spec = {
+  'tunnel.queue': ['TUNNELI/TUN10.PAS', ['repeat', 'putki[100].x :=', 'inc(sx);']],
+  'tunnel.dots': ['TUNNELI/TUN10.PAS', ['mov    bp,BY', '@a:', 'jnz    @a']],
+  'techno.rings': ['TECHNO/KOEB.ASM', ['do_interference PROC', 'mov si,cs:palanimc', 'mov cs:palanimc,si'], ['@@pf1:', 'mov si,cs:palanimc', 'call mixpal']],
+  'techno.interference': ['TECHNO/KOEA.ASM', ['do_interference PROC', 'add si,OFFSET pal1', 'call outpal'], ['add si,OFFSET pal1', 'add si,OFFSET pal2', 'call outpal']],
+  'techno.wobble': ['TECHNO/KOEA.ASM', ['do_interference PROC', 'mov bx,cs:_sin1024[bp]', 'add si,cs:overya'], ['mov cs:scrnpos,ax', 'mov bx,cs:scrnpos', 'mov ah,bl']],
+  'techno.columns': ['TECHNO/KOE.C', ['for(b=0;b<4 &&', 'for(a=256;', 'else flash(0);']],
+  'techno.bars': ['TECHNO/KOE.C', ['int doit1(int count)', '_asm mov dx,3c4h', 'if(pl>15) pl=1;']],
+  'techno.bars2': ['TECHNO/KOEA.ASM', ['blit16 PROC', '@@1: zzz=0', 'jmp @@1']],
+  'techno.bars3': ['TECHNO/KOE.C', ['int doit3(int count)', 'if(count<333)', 'if(xpos==0) break;'], ['rot2+=17;', 'a=xpos/8;', '_asm out dx,ax']],
+  'techno.troll': ['TECHNO/KOE.C', ['count=300;', 'while(', 'count-=dis_waitb();']],
+  'panic.collapse': ['PANIC/SHUTDOWN.C', ['ax, 0a013h', 'for(a=32;', '(b-a/2)*320),80);']],
+};
+
+const squash = (s) => s.replace(/\s+/g, ' ');
+const result = {};
+for (const [id, [file, ...segments]] of Object.entries(spec)) {
+  const lines = fs.readFileSync(path.join(root, file), 'latin1').split(/\r?\n/);
+  const find = (text, from) => {
+    const i = lines.findIndex((l, n) => n >= from && squash(l).includes(squash(text)));
+    if (i < 0) throw new Error(`${id}: "${text}" not found in ${file}`);
+    return i;
+  };
+  const cut = segments.map(([after, first, last]) => {
+    const a = find(first, find(after, 0) + 1);
+    const b = find(last, a);
+    const block = lines.slice(a, b + 1).map((l) => l.replace(/\t/g, '    ').trimEnd());
+    const indent = Math.min(...block.filter(Boolean).map((l) => l.match(/^ */)[0].length));
+    return block.map((l) => l.slice(indent)).join('\n');
+  });
+  result[id] = { file, text: cut.join('\n\n') };
+}
+fs.writeFileSync('src/explain/original.json', `${JSON.stringify(result, null, 2)}\n`);
+console.log(`src/explain/original.json: ${Object.keys(result).length} excerpts`);

@@ -1,0 +1,208 @@
+import './style.css';
+import { Dis } from './core/dis';
+import { Music } from './core/music';
+import { Presenter } from './core/presenter';
+import { Runner, type Part } from './core/runner';
+import { Vga } from './core/vga';
+import { NOTES } from './explain/notes';
+import { Panel } from './explain/panel';
+import { panic } from './parts/panic';
+import { techno } from './parts/techno';
+import { tunnel } from './parts/tunnel';
+
+// The parts in demo order, with the MUSIC1 position each one starts from when
+// it is the first to play. In sequence they start when the previous part ends.
+//  - Tunnel: Glenz ends 15 rows before the "+++" marker at order 14.
+//  - Techno: waits for the marker at order 19 (musplus -4, order 18 row 60).
+//  - Panic: Techno holds its last picture until just before order 38.
+interface TimelineEntry {
+  id: string;
+  part: Part;
+  order: number;
+  row: number;
+}
+
+const SONG = 'music1';
+/** How far into a section a paused jump lands: 1.5 s, less than any section lasts. */
+const DEFAULT_STILL = 105;
+const TIMELINE: TimelineEntry[] = [
+  { id: 'tunnel', part: tunnel, order: 13, row: 49 },
+  { id: 'techno', part: techno, order: 18, row: 56 },
+  { id: 'panic', part: panic, order: 37, row: 56 },
+];
+
+const params = new URLSearchParams(location.search);
+const first = Math.max(0, TIMELINE.findIndex((e) => e.id === params.get('part')));
+const parts = TIMELINE.slice(first).map((e) => e.part);
+const startOrder = Number(params.get('order') ?? TIMELINE[first].order);
+const startRow = Number(params.get('row') ?? TIMELINE[first].row);
+
+const canvas = document.getElementById('screen') as HTMLCanvasElement;
+const hud = document.getElementById('hud') as HTMLDivElement;
+const startButton = document.getElementById('start') as HTMLButtonElement;
+const keys = document.getElementById('keys') as HTMLDivElement;
+const spaceLabel = document.getElementById('space-label') as HTMLSpanElement;
+if (params.has('debug')) hud.classList.remove('hidden');
+
+const presenter = new Presenter(canvas);
+const vga = new Vga();
+const panel = new Panel(document.getElementById('panel') as HTMLElement);
+if (params.get('explain') === '0') panel.toggle();
+
+// Space starts the demo, pauses and resumes it, and replays it at the end.
+// Left and right pause and go frame by frame; up and down jump between the
+// explained sections, playing or paused. Pausing suspends the audio
+// context, which also stops the song time that frames are run against.
+let state: 'idle' | 'loading' | 'running' | 'ended' = 'idle';
+let paused = false;
+/** Frames still to step, and whether the audio must follow on resume. */
+let pendingSteps = 0;
+let stepped = false;
+let player: { ctx: AudioContext; music: Music; dis: Dis; runner: Runner } | null = null;
+
+/** Keeps the key legend in step with what the keys do right now. */
+function updateKeys(): void {
+  spaceLabel.textContent = state === 'ended' ? 'replay' : paused ? 'play' : 'pause';
+  keys.classList.toggle('ended', state === 'ended');
+}
+
+/** Opens or closes the detailed explanation, animated where supported. */
+function setDetailed(on: boolean): void {
+  const apply = () => {
+    panel.setDetailed(on);
+    presenter.fit();
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!panel.visible || still || !document.startViewTransition) return apply();
+  panel.nameFigures();
+  // Rejects when a quick second press cuts the animation short, which is fine.
+  document.startViewTransition(apply).ready.catch(() => {});
+}
+
+function setPaused(value: boolean): void {
+  if (!player || paused === value) return;
+  paused = value;
+  updateKeys();
+  setDetailed(paused);
+  if (paused) {
+    void player.ctx.suspend();
+  } else {
+    if (stepped) player.music.seek(player.runner.time);
+    stepped = false;
+    pendingSteps = 0;
+    void player.ctx.resume();
+  }
+}
+
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space') {
+    e.preventDefault(); // no page scroll, no button activation
+    if (e.repeat) return;
+    if (state === 'running') setPaused(!paused);
+    else if (state !== 'loading') void play();
+  } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state === 'running') {
+    e.preventDefault();
+    setPaused(true);
+    pendingSteps += e.key === 'ArrowLeft' ? -1 : 1;
+  } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && state === 'running') {
+    e.preventDefault();
+    if (!e.repeat) jumpSection(e.key === 'ArrowUp' ? 1 : -1);
+  } else if (e.key === 'Escape' && state === 'running' && !paused) {
+    player?.runner.skipPart();
+  } else if (e.key === 'd' || e.key === 'D') {
+    hud.classList.toggle('hidden');
+  } else if (e.key === 'e' || e.key === 'E') {
+    panel.toggle();
+  }
+});
+function jumpSection(direction: 1 | -1): void {
+  if (!player) return;
+  const { runner, music, dis } = player;
+  const from = runner.frame;
+  runner.seekSection(direction);
+  if (runner.frame === from) return;
+  pendingSteps = 0;
+  if (paused) {
+    // Many sections open on black or a white flash; show the effect instead.
+    runner.seek(runner.frame + (NOTES[dis.phase]?.still ?? DEFAULT_STILL));
+    stepped = true;
+  } else {
+    music.seek(runner.time);
+  }
+}
+
+startButton.addEventListener('click', () => void play());
+
+async function play(): Promise<void> {
+  if (state === 'loading' || state === 'running') return;
+  state = 'loading';
+  startButton.textContent = 'Loading...';
+  try {
+    if (!player) {
+      const ctx = new AudioContext();
+      const [music] = await Promise.all([Music.create(ctx), ...parts.map((p) => p.load())]);
+      await music.load(SONG);
+      const dis = new Dis(music);
+      player = { ctx, music, dis, runner: new Runner(music, dis, vga) };
+      requestAnimationFrame(loop);
+    }
+    const startTime = player.music.timeOf(startOrder, startRow);
+    player.runner.start(parts, startTime);
+    player.music.play(startTime);
+  } catch (e) {
+    console.error(e);
+    state = 'idle';
+    startButton.textContent = `Could not start: ${e instanceof Error ? e.message : e}`;
+    return;
+  }
+  startButton.remove();
+  state = 'running';
+  updateKeys();
+}
+
+let fps = 0;
+let fpsFrames = 0;
+let fpsTime = performance.now();
+
+function loop(): void {
+  requestAnimationFrame(loop);
+  if (!player || state === 'loading') return;
+  const { music, dis, runner } = player;
+  if (paused) {
+    // Key repeats that arrive during a slow replay are taken in one go.
+    if (pendingSteps) {
+      runner.seek(runner.frame + pendingSteps);
+      pendingSteps = 0;
+      stepped = true;
+    }
+  } else if (state === 'running') {
+    const now = music.now();
+    if (now !== null) runner.update(now);
+    if (!runner.part) {
+      state = 'ended';
+      music.stop();
+      updateKeys();
+    }
+  }
+  presenter.present(vga);
+  panel.update(vga, dis);
+
+  fpsFrames++;
+  const now = performance.now();
+  if (now - fpsTime >= 1000) {
+    fps = Math.round((fpsFrames * 1000) / (now - fpsTime));
+    fpsFrames = 0;
+    fpsTime = now;
+  }
+  if (!hud.classList.contains('hidden')) {
+    hud.textContent =
+      `frame    ${runner.frame}\n` +
+      `part     ${runner.part?.name ?? '(ended)'}\n` +
+      `order    ${music.order}  row ${music.row}\n` +
+      `musplus  ${dis.musplus()}\n` +
+      `mframe   ${dis.getmframe()}\n` +
+      `mode     ${vga.mode} 320x${vga.height}\n` +
+      `fps      ${fps}${paused ? '  (paused)' : ''}`;
+  }
+}

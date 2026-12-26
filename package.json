@@ -1,0 +1,23 @@
+{
+  "name": "second-reality-browser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "vendor": "node tools/vendor.mjs",
+    "assets": "node tools/extract-tunnel.mjs && node tools/extract-techno.mjs && node tools/convert-music.mjs reference/SecondReality/MAIN/MUSIC0.S3M public/music/music0.s3m public/music/music0.sync.json && node tools/convert-music.mjs reference/SecondReality/MAIN/MUSIC1.S3M public/music/music1.s3m public/music/music1.sync.json && node tools/music-timeline.mjs public/music/music1.s3m public/music/music1.rows.json && node tools/extract-excerpts.mjs",
+    "predev": "npm run vendor",
+    "dev": "vite",
+    "prebuild": "npm run vendor",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "chiptune3": "^0.8.11"
+  }
+}

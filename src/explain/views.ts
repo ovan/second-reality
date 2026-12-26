@@ -1,0 +1,316 @@
+// Live pictures of the machine state. Every view reads the same Vga and Dis
+// objects the demo runs on, so they always show the current frame. Amber
+// always means "this one, now": the newest, visible or tracked thing.
+
+import type { Dis } from '../core/dis';
+import type { Vga } from '../core/vga';
+
+export type ViewSpec =
+  | { kind: 'layers'; layers: { label: string; mask: number }[] }
+  | { kind: 'echo' }
+  | { kind: 'edges' }
+  | { kind: 'palette'; title: string; entries: number[]; labels?: string[] }
+  | { kind: 'memory'; title: string; stride: number; rows: number; aspect: string }
+  | { kind: 'pages'; stride: number; size: number; count: number }
+  | { kind: 'queue' }
+  | { kind: 'track' };
+
+export interface View {
+  el: HTMLElement;
+  update(vga: Vga, dis: Dis): void;
+}
+
+const AMBER = '#ffb52e';
+const AMBER_PX = 0xff2eb5ff; // the same color as little-endian ABGR
+const BLACK_PX = 0xff000000;
+
+function element(tag: string, className: string, text = ''): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = className;
+  e.textContent = text;
+  return e;
+}
+
+/** A captioned pixel canvas. */
+class Figure {
+  readonly el = element('figure', 'fig');
+  readonly frame = element('div', 'fig-frame');
+  readonly px: Uint32Array;
+  readonly ctx: CanvasRenderingContext2D;
+  private readonly image: ImageData;
+  private readonly caption: HTMLElement;
+
+  constructor(label: string, w: number, h: number, aspect = '4 / 3') {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.aspectRatio = aspect;
+    this.ctx = canvas.getContext('2d')!;
+    this.image = this.ctx.createImageData(w, h);
+    this.px = new Uint32Array(this.image.data.buffer);
+    if (aspect === '4 / 3') this.el.classList.add('tall');
+    this.caption = element('figcaption', '', label);
+    this.frame.append(canvas);
+    this.el.append(this.caption, this.frame);
+  }
+
+  set label(text: string) {
+    if (this.caption.textContent !== text) this.caption.textContent = text;
+  }
+
+  /** Marks the figure as the one being drawn right now. */
+  set active(on: boolean) {
+    this.el.classList.toggle('active', on);
+  }
+
+  flush(): void {
+    this.ctx.putImageData(this.image, 0, 0);
+  }
+}
+
+function row(...figures: Figure[]): HTMLElement {
+  const e = element('div', 'fig-row');
+  e.append(...figures.map((f) => f.el));
+  return e;
+}
+
+/** The visible window using only the planes in mask, as shades of gray. */
+function drawLayer(vga: Vga, mask: number, out: Uint32Array): void {
+  if (vga.mode !== 'planar16') {
+    out.fill(BLACK_PX);
+    return;
+  }
+  const single = (mask & (mask - 1)) === 0;
+  for (let y = 0; y < 200; y++) {
+    const base = vga.start + y * vga.rowBytes;
+    for (let x = 0; x < 320; x++) {
+      const p = x + (vga.pan & 7);
+      const a = (base + (p >> 3)) & 0xffff;
+      const bit = 7 - (p & 7);
+      let c = 0;
+      for (let k = 0; k < 4; k++) c |= ((vga.planes[k][a] >> bit) & 1) << k;
+      c &= mask;
+      const v = single ? (c ? 230 : 0) : Math.round((c / mask) * 230);
+      out[y * 320 + x] = 0xff000000 | (v << 16) | (v << 8) | v;
+    }
+  }
+}
+
+function dacPixels(vga: Vga): Uint32Array {
+  return Uint32Array.from({ length: 256 }, (_, i) => {
+    const [r, g, b] = vga.dac.subarray(i * 3, i * 3 + 3);
+    return 0xff000000 | ((b * 4) << 16) | ((g * 4) << 8) | (r * 4);
+  });
+}
+
+/** Video memory from byte `from`, laid out `stride` bytes per line, in color. */
+function drawMemory(vga: Vga, from: number, stride: number, rows: number, out: Uint32Array): void {
+  const lut = dacPixels(vga);
+  const [p0, p1, p2, p3] = vga.planes;
+  let o = 0;
+  for (let i = 0; i < stride * rows; i++) {
+    const a = from + i;
+    if (vga.mode === 'planar16') {
+      for (let b = 7; b >= 0; b--) {
+        out[o++] = lut[
+          ((p0[a] >> b) & 1) | (((p1[a] >> b) & 1) << 1) | (((p2[a] >> b) & 1) << 2) | (((p3[a] >> b) & 1) << 3)
+        ];
+      }
+    } else {
+      out[o++] = lut[p0[a]];
+      out[o++] = lut[p1[a]];
+      out[o++] = lut[p2[a]];
+      out[o++] = lut[p3[a]];
+    }
+  }
+}
+
+/** Outlines the visible window on a memory figure that starts at byte `from`. */
+function placeWindow(box: HTMLElement, vga: Vga, from: number, stride: number, rows: number): void {
+  const planar = vga.mode === 'planar16';
+  const perByte = planar ? 8 : 4;
+  const width = stride * perByte;
+  const offset = vga.start - from;
+  const x = (offset % stride) * perByte + (planar ? vga.pan & 7 : (vga.pan & 7) >> 1);
+  const y = Math.floor(offset / stride);
+  const h = (vga.height * vga.rowBytes) / stride;
+  box.style.left = `${(x / width) * 100}%`;
+  box.style.top = `${(y / rows) * 100}%`;
+  box.style.width = `${(320 / width) * 100}%`;
+  box.style.height = `${(h / rows) * 100}%`;
+}
+
+function layersView(layers: { label: string; mask: number }[]): View {
+  const figs = layers.map((l) => new Figure(l.label, 320, 200));
+  return {
+    el: row(...figs),
+    update(vga) {
+      figs.forEach((f, i) => {
+        drawLayer(vga, layers[i].mask, f.px);
+        f.flush();
+      });
+    },
+  };
+}
+
+/** The four planes, labeled with how old the image in each one is. */
+function echoView(): View {
+  const figs = [0, 1, 2, 3].map(() => new Figure('', 320, 200));
+  const el = row(...figs);
+  el.classList.add('grid');
+  return {
+    el,
+    update(vga, dis) {
+      const { newestPlane, echoFrames } = dis.probe;
+      figs.forEach((f, i) => {
+        const age = ((newestPlane - i + 4) & 3) * echoFrames;
+        f.label = `Plane ${i}: ${age ? `${age} frames ago` : 'new'}`;
+        f.active = age === 0;
+        drawLayer(vga, 1 << i, f.px);
+        f.flush();
+      });
+    },
+  };
+}
+
+function edgesView(): View {
+  const edges = new Figure('1. Edges only', 320, 200);
+  const filled = new Figure('2. After the scan', 320, 200);
+  return {
+    el: row(edges, filled),
+    update(vga, dis) {
+      const marks = dis.probe.edges;
+      // Drawn two pixels wide so thin lines survive scaling down.
+      for (let i = 0; i < edges.px.length; i++) {
+        edges.px[i] = marks && (marks[i] || (i % 320 && marks[i - 1])) ? AMBER_PX : BLACK_PX;
+      }
+      edges.flush();
+      drawLayer(vga, 1 << dis.probe.newestPlane, filled.px);
+      filled.flush();
+    },
+  };
+}
+
+function paletteView(title: string, entries: number[], labels?: string[]): View {
+  const el = element('figure', 'fig');
+  const strip = element('div', 'swatches');
+  const swatches = entries.map((_, i) => {
+    const cell = element('div', 'swatch-cell');
+    const color = element('div', 'swatch');
+    cell.append(color);
+    if (labels) cell.append(element('span', '', labels[i]));
+    strip.append(cell);
+    return color;
+  });
+  el.append(element('figcaption', '', title), strip);
+  return {
+    el,
+    update(vga) {
+      entries.forEach((e, i) => {
+        const [r, g, b] = vga.dac.subarray(e * 3, e * 3 + 3);
+        swatches[i].style.background = `rgb(${r * 4} ${g * 4} ${b * 4})`;
+      });
+    },
+  };
+}
+
+function memoryView(title: string, stride: number, rows: number, aspect: string): View {
+  let fig: Figure | null = null;
+  const el = element('div', 'fig-row');
+  const box = element('div', 'window');
+  let mode = '';
+  return {
+    el,
+    update(vga) {
+      if (!fig || mode !== vga.mode) {
+        mode = vga.mode;
+        fig = new Figure(title, stride * (mode === 'planar16' ? 8 : 4), rows, aspect);
+        fig.frame.append(box);
+        el.replaceChildren(fig.el);
+      }
+      drawMemory(vga, 0, stride, rows, fig.px);
+      fig.flush();
+      placeWindow(box, vga, 0, stride, rows);
+    },
+  };
+}
+
+function pagesView(stride: number, size: number, count: number): View {
+  const figs = Array.from({ length: count }, (_, i) => new Figure(`Page ${i + 1}`, stride * 8, 200, '8 / 3'));
+  const box = element('div', 'window');
+  const el = row(...figs);
+  el.classList.add('grid');
+  return {
+    el,
+    update(vga) {
+      if (vga.mode !== 'planar16') return;
+      const shown = Math.floor(vga.start / size);
+      figs.forEach((f, i) => {
+        drawMemory(vga, i * size, stride, 200, f.px);
+        f.flush();
+        f.active = i === shown;
+      });
+      figs[shown]?.frame.append(box);
+      placeWindow(box, vga, shown * size, stride, 200);
+    },
+  };
+}
+
+/** The tunnel from above: circle centers from near (left) to far (right). */
+function queueView(): View {
+  const W = 640;
+  const H = 200;
+  const fig = new Figure('The queue from above: near on the left, far on the right', W, H, '16 / 5');
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const { ctx } = fig;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      const t = dis.probe.tunnel;
+      if (!t) return;
+      for (let z = 80; z >= 4; z--) {
+        if (!t.color[z]) continue;
+        const x = 14 + ((z - 4) / 76) * (W - 28);
+        const y = H / 2 + ((t.x[z] - t.x[5]) / 400) * H;
+        const tracked = z === t.trackZ;
+        ctx.fillStyle = tracked ? AMBER : t.color[z] === 64 ? '#d8d5cf' : '#77746e';
+        ctx.fillRect(x - (tracked ? 2 : 1), y - 22, tracked ? 4 : 2, 44);
+      }
+    },
+  };
+}
+
+/** The screen with one circle picked out as it approaches. */
+function trackView(): View {
+  const fig = new Figure('The same circle on screen', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      for (let i = 0; i < 64000; i++) fig.px[i] = vga.linear[i] ? 0xff6e7477 : BLACK_PX;
+      const t = dis.probe.tunnel;
+      if (t) {
+        for (const p of t.trackDots) {
+          if (p >= 64000) continue;
+          fig.px[p] = AMBER_PX;
+          if (p % 320 < 319) fig.px[p + 1] = AMBER_PX;
+          if (p < 63680) fig.px[p + 320] = AMBER_PX;
+        }
+      }
+      fig.flush();
+    },
+  };
+}
+
+export function createView(spec: ViewSpec): View {
+  switch (spec.kind) {
+    case 'layers': return layersView(spec.layers);
+    case 'echo': return echoView();
+    case 'edges': return edgesView();
+    case 'palette': return paletteView(spec.title, spec.entries, spec.labels);
+    case 'memory': return memoryView(spec.title, spec.stride, spec.rows, spec.aspect);
+    case 'pages': return pagesView(spec.stride, spec.size, spec.count);
+    case 'queue': return queueView();
+    case 'track': return trackView();
+  }
+}

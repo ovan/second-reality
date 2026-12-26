@@ -1,0 +1,47 @@
+import { SCREEN_WIDTH, type Vga } from './vga';
+
+// Draws the VGA's visible window to a canvas at native resolution; CSS scales
+// it up with nearest-neighbor filtering to a 4:3 box, as a CRT showed it.
+export class Presenter {
+  private readonly ctx: CanvasRenderingContext2D;
+  private image: ImageData;
+  private readonly indices = new Uint8Array(SCREEN_WIDTH * 400);
+  private readonly lut = new Uint32Array(256);
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('2D canvas not available');
+    this.ctx = ctx;
+    this.image = ctx.createImageData(SCREEN_WIDTH, 200);
+    new ResizeObserver(() => this.fit()).observe(canvas.parentElement!);
+  }
+
+  present(vga: Vga): void {
+    const h = vga.height;
+    if (this.canvas.height !== h) {
+      this.canvas.height = h;
+      this.image = this.ctx.createImageData(SCREEN_WIDTH, h);
+    }
+    const dac = vga.dac;
+    for (let i = 0; i < 256; i++) {
+      // 6-bit DAC value to 8 bits, little-endian ABGR.
+      const r = (dac[i * 3] << 2) | (dac[i * 3] >> 4);
+      const g = (dac[i * 3 + 1] << 2) | (dac[i * 3 + 1] >> 4);
+      const b = (dac[i * 3 + 2] << 2) | (dac[i * 3 + 2] >> 4);
+      this.lut[i] = 0xff000000 | (b << 16) | (g << 8) | r;
+    }
+    vga.render(this.indices);
+    const px = new Uint32Array(this.image.data.buffer);
+    const n = SCREEN_WIDTH * h;
+    for (let i = 0; i < n; i++) px[i] = this.lut[this.indices[i]];
+    this.ctx.putImageData(this.image, 0, 0);
+  }
+
+  /** Sizes the canvas to its parent. Happens by itself, but only after layout. */
+  fit(): void {
+    const box = this.canvas.parentElement!;
+    const scale = Math.min(box.clientWidth / 4, box.clientHeight / 3);
+    this.canvas.style.width = `${Math.floor(scale * 4)}px`;
+    this.canvas.style.height = `${Math.floor(scale * 3)}px`;
+  }
+}
