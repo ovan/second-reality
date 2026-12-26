@@ -110,5 +110,49 @@
   "cube.path": {
     "file": "PLZPART/SPLINE.ASM",
     "text": "mov    ax,ds:[si+3*2*8+ccc]\nimul    cs:splinecoef[di]\nmov    bx,ax\nmov    cx,dx\nmov    ax,ds:[si+2*2*8+ccc]\nimul    cs:splinecoef[di+64*8]\nadd    bx,ax\nadc    cx,dx\nmov    ax,ds:[si+1*2*8+ccc]\nimul    cs:splinecoef[di+128*8]\nadd    bx,ax\nadc    cx,dx\nmov    ax,ds:[si+0*2*8+ccc]\nimul    cs:splinecoef[di+192*8]\nadd    bx,ax\nadc    cx,dx\nshld    cx,bx,1"
+  },
+  "dots.balls": {
+    "file": "DOTS/ASM.ASM",
+    "text": "mov    ax,word ptr ds:_depthtable1[bp]\nmov    word ptr es:[bx+1],ax\nmov    eax,ds:_depthtable2[bp]\nmov    dword ptr es:[bx+320],eax\nmov    ax,word ptr ds:_depthtable3[bp]\nmov    word ptr es:[bx+641],ax"
+  },
+  "dots.bounce": {
+    "file": "DOTS/ASM.ASM",
+    "text": "    mov    ax,ds:_gravity\n    add    ds:[si+14],ax\n    mov    ax,ds:[si+2] ;Y\n    add    ax,ds:[si+14]\n    cmp    ax,ds:_gravitybottom\n    jl    @@4\n    push    ax\n    mov    ax,ds:[si+14]\n    neg    ax\n    imul    cs:_gravityd\n    sar    ax,4\n    mov    ds:[si+14],ax\n    pop    ax\n    add    ax,ds:[si+14]\n@@4:    mov    ds:[si+2],ax"
+  },
+  "dots.shadow": {
+    "file": "DOTS/ASM.ASM",
+    "text": "mov    dx,8\nidiv    bp\nadd    ax,100\n\nmov    ax,87+87*256\nmov    word ptr es:[bx],ax\nmov    ds:[si+6],bx"
+  },
+  "dots.erase": {
+    "file": "DOTS/ASM.ASM",
+    "text": "mov    di,ds:[si+8]\nmov    eax,fs:[di]\nmov    es:[di],eax\n\nmov    ds:[si+8],bx"
+  },
+  "water.scene": {
+    "file": "WATER/DATGEN.PAS",
+    "text": "for x := 0 to 64000 do\n  if (sc^[x] <> 40) and\n     (r^[x] <> r1^[x]) and\n     (g^[x] = y) then\n  begin\n    tmp[tc].c   := r^[x];\n    tmp[tc].pos := x;\n    sc^[x] := 40;\n    mem[$a000:x] := 10;\n    inc(tc);"
+  },
+  "water.scroll": {
+    "file": "WATER/ROUTINES.ASM",
+    "text": "@a1:      lodsw\n          or    ax,ax\n          je    @no1\n          mov   cx,ax\n@b1:      lodsw\n          mov   di,ax\n          mov   al,byte ptr fs:[bx]\n          or    al,al\n          jne   @y\n          mov   al,byte ptr gs:[di]\n@y:       mov   byte ptr es:[di],al\n          loop  @b1\n@no1:     inc   bx\n          dec   dx\n          jnz   @a1"
+  },
+  "coman.rays": {
+    "file": "COMAN/MAIN.C",
+    "text": "x=(a-80);\ny=160;\nxa=(int)(((long)x*(long)rcos+(long)y*(long)rsin)/256L);\nya=(int)(((long)y*(long)rcos2-(long)x*(long)rsin2)/256L);\nb=(a&1)*80+(a>>1)+199*160;\ndocol(xw,yw,xa,ya,b);\nif(a==80)\n{\n    xwav+=xa*4;\n    ywav+=ya*4;"
+  },
+  "coman.column": {
+    "file": "COMAN/THELOOP.INC",
+    "text": "_@seek1:\nadd si,ds:theloop_xsina1\nmov bx,fs:[si]\nadd di,ds:theloop_ysina1\nadd bx,gs:[di]\nadd bx,-239\ncmp ax,bx\njge short _@seeko1\nlea dx,[bx+140]\nshr dl,1\n_@hit1:\nadd eax,00A000000h\nadc ax,0\nmov es:[bp],dl\ncmp ax,bx\njge short _@seek1a1"
+  },
+  "coman.color": {
+    "file": "COMAN/MAIN.C",
+    "text": "for(a=0;a<256;a++)\n{\n    uc=(223-a*22/26)*3;\n    b=(230-a)/4;\n    b+=sin1024[a*4&1023]/32;\n    if(b<0) b=0;\n    if(b>63) b=63;\n    palette[uc+1]=b;\n    b=(255-a)/3;\n    if(b>63) b=63;\n    palette[uc+2]=b;\n    b=a-220; if(b<0) b=-b;\n    if(b>40) b=40;\n    b=40-b;\n    palette[uc+0]=b/3;"
+  },
+  "jelly.scroll": {
+    "file": "JPLOGO/JP.C",
+    "text": "a=64; y=400*64;\nwhile(y>0)\n{\n    y-=a;\n    a+=6;\n    if(y<0) y=0;\n    scrolly(y/64);\n    dis_waitb();"
+  },
+  "jelly.lines": {
+    "file": "JPLOGO/JP.C",
+    "text": "b=(long)(y-y1)*400L/(long)(y2-y1);\na=184+(sin1024[b*32/25]*xsc+32)/64;\na&=~1;\n\ny1+=y1a;\ny2+=y2a;\n\ny2a+=16;\nif(y2>400*16)\n{\n    y2-=y2a;\n    y2a=-y2a*mika/8;\n    if(mika<4) mika+=3;\n}\n\ny1a+=16;\n\nla=a;\na=(y2-y1)-400*16;\nif((a&0x8000)^(la&0x8000))\n{\n    y1a=y1a*7/8;\n}\ny1a+=a/8;\ny2a-=a/8;"
   }
 }

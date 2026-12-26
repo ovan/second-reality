@@ -1,8 +1,19 @@
+import type { ComanProbe } from '../parts/coman';
 import type { CubeProbe } from '../parts/cube';
+import type { DotsProbe } from '../parts/dots';
+import type { JellyProbe } from '../parts/jelly';
 import type { LensProbe, RotoProbe } from '../parts/lens';
 import type { PlasmaProbe } from '../parts/plasma';
 import type { Music } from './music';
 import { FRAME_RATE } from './vga';
+
+/** Text scrolled through address tables: the flat text, the three tables, the one drawn last, a column to follow. */
+export interface ScrollProbe {
+  text: Uint8Array;
+  pos: Uint16Array[];
+  third: number;
+  column: number;
+}
 
 /** Part internals that the explanation views draw. Never read by parts. */
 export interface Probe {
@@ -18,8 +29,11 @@ export interface Probe {
   roto: RotoProbe | null;
   plasma: PlasmaProbe | null;
   cube: CubeProbe | null;
-  /** The flat text, its three address tables, the one drawn last, and a column to follow. */
-  forest: { text: Uint8Array; pos: Uint16Array[]; third: number; column: number } | null;
+  forest: ScrollProbe | null;
+  water: ScrollProbe | null;
+  dots: DotsProbe | null;
+  coman: ComanProbe | null;
+  jelly: JellyProbe | null;
 }
 
 // The "Demo Interrupt Server" API (reference/SecondReality/DIS/DIS.H) that
@@ -43,7 +57,7 @@ export class Dis {
   phase = '';
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
-    plasma: null, cube: null,
+    plasma: null, cube: null, water: null, dots: null, coman: null, jelly: null,
   };
 
   constructor(private readonly music: Music) {}

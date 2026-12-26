@@ -7,6 +7,9 @@ import type { Vga } from '../core/vga';
 import { getSpline, type CubeProbe } from '../parts/cube';
 import { drawLens } from '../parts/lens';
 import { COLUMNS, LINES, plasmaWaves, type PlasmaProbe } from '../parts/plasma';
+import { DOTS, type DotsProbe } from '../parts/dots';
+import { WIDTH } from '../parts/jelly';
+import { TEXT_H, TEXT_W } from '../parts/water';
 
 export type ViewSpec =
   | { kind: 'layers'; layers: { label: string; mask: number }[] }
@@ -31,7 +34,16 @@ export type ViewSpec =
   | { kind: 'wobble' }
   | { kind: 'scan' }
   | { kind: 'light' }
-  | { kind: 'flight' };
+  | { kind: 'flight' }
+  | { kind: 'ball' }
+  | { kind: 'bounce' }
+  | { kind: 'shadows' }
+  | { kind: 'touched' }
+  | { kind: 'reach' }
+  | { kind: 'reflect' }
+  | { kind: 'map' }
+  | { kind: 'ray' }
+  | { kind: 'jelly' };
 
 export interface View {
   el: HTMLElement;
@@ -320,27 +332,27 @@ function trackView(): View {
   };
 }
 
-/** The flat scroll text, and where one of its columns ends up on screen. */
-function bendView(): View {
-  const W = 237;
-  const H = 31;
-  const flat = new Figure('The text in memory, 237x31 pixels', W, H, `${W} / ${H}`);
+/**
+ * The flat picture that scrolls, and where one of its columns ends up on
+ * screen. It is shown in the current palette unless a color function is given.
+ */
+function bendView(part: 'forest' | 'water', what: string, W: number, H: number, color?: (v: number) => number): View {
+  const flat = new Figure(`The ${what} in memory, ${W}x${H} pixels`, W, H, `${W} / ${H}`);
   const bent = new Figure('Where the amber column lands on screen', 320, 200);
   const el = element('div', 'fig-stack');
   el.append(flat.el, bent.el);
   return {
     el,
     update(vga, dis) {
-      const f = dis.probe.forest;
+      const f = dis.probe[part];
       if (!f) return;
+      const lut = dacPixels(vga);
       const followed = (x: number) => Math.abs(x - f.column) <= 1; // 3 wide, to be visible
       for (let i = 0; i < W * H; i++) {
-        const v = f.text[i] ? 90 + (f.text[i] - 128) * 20 : 0;
-        flat.px[i] = followed(i % W) ? AMBER_PX : 0xff000000 | (v * 0x10101);
+        flat.px[i] = followed(i % W) ? AMBER_PX : color ? color(f.text[i]) : f.text[i] ? lut[f.text[i]] : BLACK_PX;
       }
       flat.flush();
-      const lut = dacPixels(vga);
-      for (let i = 0; i < 64000; i++) bent.px[i] = 0xff000000 | ((lut[vga.linear[i]] >> 1) & 0x7f7f7f);
+      for (let i = 0; i < 64000; i++) bent.px[i] = dim(lut[vga.linear[i]]);
       for (const table of f.pos) {
         let p = 0;
         for (let i = 0; i < W * H; i++) {
@@ -787,6 +799,234 @@ function flightView(): View {
   };
 }
 
+/** The dimmed mode 13h screen. */
+function dimScreen(fig: Figure, vga: Vga): void {
+  const lut = dacPixels(vga);
+  for (let i = 0; i < 64000; i++) fig.px[i] = dim(lut[vga.linear[i]]);
+}
+
+/** A visible ball to look at: the followed one if possible, else the next. */
+function pickBall(p: DotsProbe, wanted: number): number {
+  for (let k = 0; k < DOTS; k++) {
+    const i = (wanted + k) % DOTS;
+    if (p.visible[i] && p.ball[i] % 320 > 20 && p.ball[i] % 320 < 296) return i;
+  }
+  return -1;
+}
+
+/** One ball under a magnifier, and where it is on screen. */
+function ballView(): View {
+  const [W, H, ZOOM] = [24, 18, 12];
+  const large = new Figure('Magnified 12 times', W * ZOOM, H * ZOOM);
+  const whole = new Figure('Where it is on screen', 320, 200);
+  const el = element('div', 'fig-stack');
+  el.append(large.el, whole.el);
+  let ball = 0;
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.dots;
+      if (!p) return;
+      // Keeps to one ball while it can be seen.
+      ball = pickBall(p, Math.max(ball, 0));
+      dimScreen(whole, vga);
+      whole.flush();
+      if (ball < 0) return;
+      const x0 = (p.ball[ball] % 320) - 10;
+      const y0 = Math.min(200 - H, Math.max(0, Math.floor(p.ball[ball] / 320) - 8));
+      const lut = dacPixels(vga);
+      for (let y = 0; y < H * ZOOM; y++) {
+        for (let x = 0; x < W * ZOOM; x++) {
+          large.px[y * W * ZOOM + x] = lut[vga.linear[(y0 + Math.floor(y / ZOOM)) * 320 + x0 + Math.floor(x / ZOOM)]];
+        }
+      }
+      large.flush();
+      whole.ctx.strokeStyle = AMBER;
+      whole.ctx.lineWidth = 2;
+      whole.ctx.strokeRect(x0, y0, W, H);
+    },
+  };
+}
+
+/** All balls from the side, with the height and speed of one of them. */
+function bounceView(): View {
+  const [W, H] = [480, 300];
+  const fig = new Figure('From the side: the amber line is its speed', W, H, `${W} / ${H}`);
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.dots;
+      if (!p) return;
+      const { ctx } = fig;
+      const xOf = (v: number) => W / 2 + (v / 17000) * (W / 2);
+      const yOf = (v: number) => H - 24 - ((8105 - v) / 13000) * (H - 24);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      strokeRows(ctx, [[[0, H - 21], [W, H - 21]]], 2, '#9b968c');
+      ctx.fillStyle = '#9b968c';
+      for (let i = 0; i < DOTS; i++) ctx.fillRect(xOf(p.x[i]) - 1, yOf(p.y[i]) - 1, 3, 3);
+      const f = p.followed;
+      const [x, y] = [xOf(p.x[f]), yOf(p.y[f])];
+      strokeRows(ctx, [[[x, y], [x, y + p.speed[f] / 5]]], 3, AMBER);
+      ctx.fillStyle = AMBER;
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fill();
+    },
+  };
+}
+
+/** The screen with lines from some balls down to their shadows. */
+function shadowsView(): View {
+  const fig = new Figure('Some balls joined to their shadows', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const p = dis.probe.dots;
+      if (!p) return;
+      dimScreen(fig, vga);
+      for (let i = 0; i < DOTS; i += 16) {
+        if (!p.visible[i]) continue;
+        const [from, to] = [Math.min(p.ball[i], p.shadow[i]), Math.max(p.ball[i], p.shadow[i])];
+        for (let a = from + 1; a <= to && a < 64000; a += 320) fig.px[a] = AMBER_PX;
+        if (p.shadow[i] < 63999) fig.px[p.shadow[i]] = fig.px[p.shadow[i] + 1] = AMBER_PX;
+      }
+      fig.flush();
+    },
+  };
+}
+
+/** The pixels that differ from the background. */
+function touchedView(): View {
+  const fig = new Figure('', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const p = dis.probe.dots;
+      if (!p) return;
+      let count = 0;
+      for (let i = 0; i < 64000; i++) {
+        const changed = vga.linear[i] !== p.background[i];
+        if (changed) count++;
+        fig.px[i] = changed ? AMBER_PX : BLACK_PX;
+      }
+      fig.label = `Balls and shadows: ${Math.round(count / 640)}% of the screen`;
+      fig.flush();
+    },
+  };
+}
+
+/** The screen with every pixel the scroller can reach. */
+function reachView(): View {
+  const fig = new Figure('Pixels that can show the scrolling picture', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const p = dis.probe.water;
+      if (!p) return;
+      dimScreen(fig, vga);
+      for (const table of p.pos) {
+        for (let i = 0; i < table.length; i += table[i] + 1) {
+          for (let k = 1; k <= table[i]; k++) {
+            // Every other pixel, so that the picture stays recognizable.
+            const a = table[i + k];
+            if (((a % 320) + Math.floor(a / 320)) & 1) fig.px[a] = AMBER_PX;
+          }
+        }
+      }
+      fig.flush();
+    },
+  };
+}
+
+/** The ground around the camera from above, with the edges of the view. */
+function mapView(): View {
+  const [W, H] = [320, 200];
+  const fig = new Figure('The ground from above, the camera at the bottom', W, H);
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.coman;
+      if (!p) return;
+      // The two tables are walked in directions that turn separately, so the
+      // map is laid out by them: up is away from the camera, across is a turn.
+      const mid = [(p.left[0] + p.right[0]) / 2, (p.left[1] + p.right[1]) / 2];
+      const half = [(p.right[0] - p.left[0]) / 2, (p.right[1] - p.left[1]) / 2];
+      const steps = 256;
+      for (let y = 0; y < H; y++) {
+        const far = ((H - 1 - y) / H) * steps;
+        for (let x = 0; x < W; x++) {
+          const side = ((x - W / 2) / (W / 2)) * steps * 0.8;
+          const a = (p.x + mid[0] * far + half[0] * side) & 0xfffe;
+          const b = (p.y + mid[1] * far + half[1] * side) & 0xfffe;
+          const h = p.wave1[a >> 1] + p.wave2[b >> 1];
+          fig.px[y * W + x] = gray(Math.min(255, Math.max(0, Math.round(90 + h * 1.6))));
+        }
+      }
+      fig.flush();
+      const reach = 192;
+      const at = (side: number, far: number): Point => [W / 2 + (side / (steps * 0.8)) * (W / 2), H - (far / steps) * H];
+      strokeRows(fig.ctx, [[at(0, 0), at(-reach, reach)], [at(0, 0), at(reach, reach)]], 2.5, AMBER);
+    },
+  };
+}
+
+/** The ground under the ray of the middle column, from the side. */
+function rayView(): View {
+  const [W, H] = [480, 260];
+  const fig = new Figure('The middle column from the side: gray ground, white ray', W, H, `${W} / ${H}`);
+  let ray: { step: number; ground: number; height: number; hit: boolean }[] = [];
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.coman;
+      if (!p) return;
+      if (p.ray.length) ray = p.ray; // replays may leave out pictures
+      const { ctx } = fig;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      // Steps from 64 on are double, so they are twice as far apart.
+      const xOf = (step: number) => ((step < 64 ? step : 64 + (step - 64) * 2) / 320) * W;
+      const yOf = (v: number) => (-v / 380) * H;
+      ray.forEach((r) => {
+        ctx.fillStyle = r.hit ? AMBER : '#57534b';
+        const w = (r.step < 64 ? 1 : 4) * (W / 320);
+        ctx.fillRect(xOf(r.step), yOf(r.ground), Math.ceil(w), H);
+      });
+      const points = ray.map((r): Point => [xOf(r.step), yOf(r.height)]);
+      strokeRows(ctx, points.slice(1).map((b, i): [Point, Point] => [points[i], b]), 2, '#ece9e3');
+    },
+  };
+}
+
+/** The stored picture, and the outline its lines are stretched to. */
+function jellyView(): View {
+  const stored = new Figure('The picture as stored', WIDTH, 400, `${WIDTH} / 300`);
+  const outline = new Figure('Which line is shown where', 320, 400);
+  return {
+    el: row(stored, outline),
+    update(vga, dis) {
+      const p = dis.probe.jelly;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      for (let y = 0; y < 400; y++) {
+        const mark = y % 50 < 3;
+        for (let x = 0; x < WIDTH; x++) stored.px[y * WIDTH + x] = mark ? AMBER_PX : lut[p.rows[y][x]];
+        const w = p.width[y];
+        const left = 160 - w / 2;
+        const marked = p.source[y] % 50 < 3;
+        for (let x = 0; x < 320; x++) {
+          const inside = w > 0 && x >= left && x <= left + w;
+          const edge = inside && (x < left + 3 || x > left + w - 3);
+          outline.px[y * 320 + x] = !inside ? BLACK_PX : marked || edge ? AMBER_PX : 0xff37342f;
+        }
+      }
+      stored.flush();
+      outline.flush();
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -797,7 +1037,7 @@ export function createView(spec: ViewSpec): View {
     case 'pages': return pagesView(spec.stride, spec.size, spec.count);
     case 'queue': return queueView();
     case 'track': return trackView();
-    case 'bend': return bendView();
+    case 'bend': return bendView('forest', 'text', 237, 31, (v) => gray(v ? 90 + (v - 128) * 20 : 0));
     case 'thirds': return thirdsView();
     case 'curtain': return curtainView();
     case 'lens': return lensView();
@@ -811,5 +1051,14 @@ export function createView(spec: ViewSpec): View {
     case 'scan': return scanView();
     case 'light': return lightView();
     case 'flight': return flightView();
+    case 'ball': return ballView();
+    case 'bounce': return bounceView();
+    case 'shadows': return shadowsView();
+    case 'touched': return touchedView();
+    case 'reach': return reachView();
+    case 'reflect': return bendView('water', 'picture', TEXT_W, TEXT_H);
+    case 'map': return mapView();
+    case 'ray': return rayView();
+    case 'jelly': return jellyView();
   }
 }

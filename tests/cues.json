@@ -27,5 +27,16 @@
   "cube.scan": "70:8",
   "cube.light": "72:4",
   "cube.path": "74:0",
-  "end": "75:60"
+  "dots.balls": "77:28",
+  "dots.bounce": "79:29",
+  "dots.shadow": "81:19",
+  "dots.erase": "84:1",
+  "water.scene": "88:0",
+  "water.scroll": "89:16",
+  "coman.rays": "93:0",
+  "coman.column": "94:16",
+  "coman.color": "95:33",
+  "jelly.scroll": "96:57",
+  "jelly.lines": "98:4",
+  "end": "98:50"
 }

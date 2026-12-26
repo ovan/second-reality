@@ -1,11 +1,15 @@
 import type { Part } from './core/runner';
+import { coman } from './parts/coman';
 import { cube } from './parts/cube';
+import { dots } from './parts/dots';
 import { forest } from './parts/forest';
+import { jelly } from './parts/jelly';
 import { lensPart } from './parts/lens';
 import { panic } from './parts/panic';
 import { plasma } from './parts/plasma';
 import { techno } from './parts/techno';
 import { tunnel } from './parts/tunnel';
+import { water } from './parts/water';
 
 // The parts in demo order, with the MUSIC1 position each one starts from when
 // it is the first to play. In sequence they start when the previous part ends.
@@ -16,6 +20,10 @@ import { tunnel } from './parts/tunnel';
 //  - Lens: starts when Forest has faded out, 4 rows before the next marker.
 //  - Plasma: waits for the marker before order 62.
 //  - Cube: starts 13 rows after the marker before order 68.
+//  - Dots: starts when the cube ends, 4 rows before the marker at order 76.
+//  - Water: waits for the marker before order 88.
+//  - Coman: waits for the marker before order 93.
+//  - Jelly: comes in 7 rows before the marker at order 97.
 interface TimelineEntry {
   id: string;
   part: Part;
@@ -32,4 +40,8 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 'lens', part: lensPart, order: 45, row: 60 },
   { id: 'plasma', part: plasma, order: 62, row: 0 },
   { id: 'cube', part: cube, order: 68, row: 12 },
+  { id: 'dots', part: dots, order: 75, row: 60 },
+  { id: 'water', part: water, order: 88, row: 0 },
+  { id: 'coman', part: coman, order: 92, row: 62 },
+  { id: 'jelly', part: jelly, order: 96, row: 57 },
 ];

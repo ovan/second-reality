@@ -36,6 +36,17 @@ const spec = {
   'cube.scan': ['PLZPART/PLZA.ASM', ['ALIGN 4', 'plz_y&ccc&:', 'mov [es:di+ccc*2-1], ax']],
   'cube.light': ['PLZPART/VECT.C', ['skalaaritulo', 's=(ls_x*nx', 'lls[p]=light_src[p];']],
   'cube.path': ['PLZPART/SPLINE.ASM', ['REPT 8', 'mov ax,ds:[si+3*2*8+ccc]', 'shld cx,bx,1']],
+  'dots.balls': ['DOTS/ASM.ASM', ['@@t2:', 'mov ax,word ptr ds:_depthtable1[bp]', 'mov word ptr es:[bx+641],ax']],
+  'dots.bounce': ['DOTS/ASM.ASM', [';ball', 'mov ax,ds:_gravity', '@@4: mov ds:[si+2],ax']],
+  'dots.shadow': ['DOTS/ASM.ASM', [';shadow', 'mov dx,8', 'add ax,100'], ['mov bx,ds:_rows[bx]', 'mov ax,87+87*256', 'mov ds:[si+6],bx']],
+  'dots.erase': ['DOTS/ASM.ASM', ['@@4: mov', 'mov di,ds:[si+8]', 'mov es:[di],eax'], ['@@t2:', 'mov ds:[si+8],bx', 'mov ds:[si+8],bx']],
+  'water.scene': ['WATER/DATGEN.PAS', ['procedure zeta', 'for x := 0 to 64000 do', 'inc(tc);']],
+  'water.scroll': ['WATER/ROUTINES.ASM', ['mov dx,158*34', '@a1: lodsw', 'jnz @a1']],
+  'coman.rays': ['COMAN/MAIN.C', ['xw=xwav; yw=ywav;', 'x=(a-80);', 'ywav+=ya*4;']],
+  'coman.column': ['COMAN/THELOOP.INC', ['_@seeko0:', '_@seek1:', 'jge short _@seek1a1']],
+  'coman.color': ['COMAN/MAIN.C', ['_asm int 10h', 'for(a=0;a<256;a++)', 'palette[uc+0]=b/3;']],
+  'jelly.scroll': ['JPLOGO/JP.C', ['linezoom(vram+y*80,row[y],184);', 'a=64; y=400*64;', 'dis_waitb();']],
+  'jelly.lines': ['JPLOGO/JP.C', ['xsc=(400-', 'b=(long)(y-y1)', 'a&=~1;'], ['if(!halt)', 'y1+=y1a;', 'y2a-=a/8;']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');

@@ -1,14 +1,18 @@
 // The two code excerpts for a phase. Ours is cut out of the running source at
 // build time, between "// @code <id>" and "// @end", so it cannot go stale.
 
+import comanSource from '../parts/coman/index.ts?raw';
 import cubeSource from '../parts/cube/index.ts?raw';
+import dotsSource from '../parts/dots/index.ts?raw';
 import forestSource from '../parts/forest/index.ts?raw';
+import jellySource from '../parts/jelly/index.ts?raw';
 import lensSource from '../parts/lens/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
 import plasmaSource from '../parts/plasma/index.ts?raw';
 import copperSource from '../parts/plasma/copper.ts?raw';
 import technoSource from '../parts/techno/index.ts?raw';
 import tunnelSource from '../parts/tunnel/index.ts?raw';
+import waterSource from '../parts/water/index.ts?raw';
 import original from './original.json';
 
 export interface Excerpt {
@@ -27,6 +31,10 @@ const OURS: Record<string, [string, string][]> = {
     ['src/parts/plasma/copper.ts', copperSource],
   ],
   cube: [['src/parts/cube/index.ts', cubeSource]],
+  dots: [['src/parts/dots/index.ts', dotsSource]],
+  water: [['src/parts/water/index.ts', waterSource]],
+  coman: [['src/parts/coman/index.ts', comanSource]],
+  jelly: [['src/parts/jelly/index.ts', jellySource]],
   forest: [['src/parts/forest/index.ts', forestSource]],
 };
 
