@@ -1,5 +1,5 @@
-// The pictures the introduction plays with: small views of the demo's parts,
-// taken from its credits.
+// Small views of the demo's parts, taken from its credits: the pictures that the
+// introduction plays with, and those in the chapter list.
 
 import { loadAsset } from '../parts/assets';
 
@@ -11,6 +11,20 @@ export interface Picture {
   pixels: Uint8Array;
   /** 6-bit rgb. Entry 0 is black. */
   palette: Uint8Array;
+}
+
+/** Draws one credits picture in its own colors. */
+export async function drawPicture(canvas: HTMLCanvasElement, number: number): Promise<void> {
+  const file = new Uint8Array(await loadAsset('credits/pictures.bin'));
+  const palette = file.subarray(number * 16768, number * 16768 + 768);
+  canvas.width = W;
+  canvas.height = H;
+  const image = new ImageData(W, H);
+  file.subarray(number * 16768 + 768, (number + 1) * 16768).forEach((c, p) => {
+    for (let k = 0; k < 3; k++) image.data[p * 4 + k] = palette[c * 3 + k] * 4.05;
+    image.data[p * 4 + 3] = 255;
+  });
+  canvas.getContext('2d')!.putImageData(image, 0, 0);
 }
 
 /** Puts credits pictures side by side, with one palette of `colors` for all. */

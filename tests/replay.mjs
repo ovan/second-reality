@@ -53,6 +53,7 @@ try {
   const states = [state()];
   const cues = {};
   const starts = [];
+  const times = {};
   let phase = '';
   let song = TIMELINE[0].song + ' ';
   let slowest = 0;
@@ -65,6 +66,7 @@ try {
     if (dis.phase !== phase) {
       phase = dis.phase;
       starts.push(runner.frame);
+      times[phase] = runner.time;
       if (runner.part.music) song = `${runner.part.music.song} `;
       cues[phase] = `${song}${music.order}:${music.row}`;
     }
@@ -109,6 +111,31 @@ try {
   const down = starts.slice(1).map(() => (runner.seekSection(-1), runner.frame));
   assert.deepEqual(down, starts.slice(0, -1).reverse());
   console.log('section jumps ok');
+
+  // Chapters: each section reached straight from the start of its part, after
+  // whatever played before, at the same music (give or take two rows).
+  assert.deepEqual(Object.keys(NOTES), Object.keys(cues).filter((c) => c !== 'end'), 'notes are in demo order');
+  let longest = 0;
+  const off = [];
+  for (const id of Object.keys(NOTES).reverse()) {
+    const first = TIMELINE.findIndex((e) => id.startsWith(`${e.id}.`));
+    const before = performance.now();
+    music.select(TIMELINE[first].song);
+    const begin = () => runner.start(parts.slice(first), music.timeOf(TIMELINE[first].order, TIMELINE[first].row));
+    begin();
+    runner.seekPhase(id);
+    longest = Math.max(longest, performance.now() - before);
+    assert.equal(dis.phase, id, `${id} is not reached`);
+    const late = runner.time - times[id];
+    if (Math.abs(late) > 0.12) off.push(`${id} ${late.toFixed(2)} s`);
+    const reached = state();
+    music.select(TIMELINE[first].song);
+    begin();
+    runner.seekPhase(id);
+    assert.equal(state(), reached, `${id} depends on what played before`);
+  }
+  assert.deepEqual(off, [], 'sections that start at another time than in playback');
+  console.log(`chapters ok, slowest ${longest.toFixed(0)} ms`);
 } finally {
   await vite.close();
 }

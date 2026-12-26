@@ -47,12 +47,16 @@ export class Runner {
   private skips = new Set<number>();
   /** Where each phase announced with dis.mark() began, up to this frame. */
   private sections: { frame: number; phase: string }[] = [];
+  /** Puts back the blank screen and timing that everything starts with. */
+  private readonly blank: (() => void)[];
 
   constructor(
     private readonly music: Music,
     private readonly dis: Dis,
     private readonly vga: Vga,
-  ) {}
+  ) {
+    this.blank = [vga.save(), dis.save()];
+  }
 
   /** The part now playing, or null when the list has finished. */
   get part(): Part | null {
@@ -71,7 +75,7 @@ export class Runner {
     this.checkpoints = [];
     this.skips.clear();
     this.sections = [];
-    this.dis.phase = '';
+    for (const restore of this.blank) restore();
     this.music.setTime(startTime);
     parts[0]?.prepare?.(this.vga);
     this.enter(0);
@@ -109,6 +113,17 @@ export class Runner {
     }
     this.dis.replaying = 0;
     if (!this.run) this.seek(this.frame - 1);
+  }
+
+  /** Whether there is no earlier section to go back to. */
+  get inFirstSection(): boolean {
+    return this.sections.length <= 1;
+  }
+
+  /** Goes forward to where a phase of the current part starts. */
+  seekPhase(phase: string): void {
+    const { index } = this;
+    while (this.run && this.index === index && this.dis.phase !== phase) this.step();
   }
 
   /** Goes to the start of the next phase (1) or the previous one (-1). */

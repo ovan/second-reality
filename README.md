@@ -9,7 +9,7 @@ close to the original code (released into the public domain in 2013).
     npm run dev          # http://localhost:5173
 
 The start page offers the demo with notes beside it (`Space`), the demo alone in
-full screen (`F`), or an interactive introduction to how a VGA card makes a
+full screen (`F`), a list of chapters to start from (`C`), or an interactive introduction to how a VGA card makes a
 picture (`I`, or `/intro.html`). It returns when the demo ends.
 
 The demo plays in full, about 16 minutes, in twenty parts: `alku`, `ships`, `boom`, `title`, `glenz`,
@@ -17,10 +17,11 @@ The demo plays in full, about 16 minutes, in twenty parts: `alku`, `ships`, `boo
 `water`, `coman`, `jelly`, `city`, `endlogo`, `credits`, `greetings`. Only the
 setup screen and the hidden starfield are left out. `PLAN.md` says how it was built.
 
-URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
+URL options: `?part=techno` or `?part=techno.bars` (start from that part or section; the
+chapter list has these links), `?order=18&row=56` (where
 the music starts), `?debug` (shows the overlay).
 Keys: `Space` pauses, resumes and replays, `←` and `→` step one frame (hold to
-scrub), `↑` and `↓` jump to the next and previous explained section, `F` shows only the demo in full screen, `E` toggles the explanations, `D` the overlay, `Esc` skips to the next part.
+scrub), `↑` and `↓` jump to the next and previous explained section, `C` opens the chapter list, `F` shows only the demo in full screen, `E` toggles the explanations, `D` the overlay, `Esc` skips to the next part.
 
 ## Layout
 
@@ -46,10 +47,10 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `F` sho
   `Runner.seek()` can reach any frame by replaying the part. Parts whose frames
   leave no trace skip drawing while `dis.replaying` says more frames follow.
 - `tools/`: asset extraction from `reference/SecondReality` (`npm run assets`).
-- `tests/`: `npm test` replays the timeline and checks section cues, seeking and
-  section jumps (`node tests/replay.mjs --update` accepts new cues);
+- `tests/`: `npm test` replays the timeline and checks section cues, seeking,
+  section jumps and chapters (`node tests/replay.mjs --update` accepts new cues);
   `npm run test:layout` checks the panel and
-  `npm run test:intro` the start page and the introduction, in headless Chrome.
+  `npm run test:intro` the start page, the chapter list and the introduction, in headless Chrome.
 
 ## Notes
 

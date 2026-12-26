@@ -33,6 +33,20 @@ try {
   await send('Page.navigate', { url });
   await sleep(1500);
   await check('start');
+  const listed = () => js("document.getElementById('chapters').open && document.querySelectorAll('#chapters a').length");
+  await press('c', 'KeyC', 67, 'c');
+  await sleep(500);
+  if (!(await listed())) fail('C does not open the chapter list');
+  await check('chapters');
+  for (const size of SIZES.slice(0, 2)) {
+    await resize(size);
+    const down = await js("(() => { const c = document.getElementById('chapters'); return c.scrollHeight - c.clientHeight; })()");
+    if (down > 0) fail(`chapters, ${size.join('x')}: ${down} pixels too high`);
+  }
+  await resize(SIZES[0]);
+  await press('c', 'KeyC', 67, 'c');
+  await sleep(100);
+  if (await listed()) fail('C does not close the chapter list');
   await press('i', 'KeyI', 73, 'i');
   await sleep(1200);
   if (!(await js('location.pathname')).endsWith('intro.html')) fail('I does not open the introduction');

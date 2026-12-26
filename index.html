@@ -14,6 +14,7 @@
         <span><kbd>Space</kbd> <span id="space-label">pause for details</span></span>
         <span class="arrows"><kbd>←</kbd> <kbd>→</kbd> frame</span>
         <span class="arrows"><kbd>↑</kbd> <kbd>↓</kbd> section</span>
+        <span><kbd>C</kbd> chapters</span>
         <span><kbd>E</kbd> <span id="notes-label">hide notes</span></span>
         <span><kbd>F</kbd> <span id="watch-label">full screen</span></span>
       </div>
@@ -34,12 +35,25 @@
           <b>Watch in full screen <kbd>F</kbd></b>
           Only the demo, nothing beside it. Press E if you get curious about how something works.
         </button>
+        <button id="start-chapter" class="choice">
+          <b>Pick a chapter <kbd>C</kbd></b>
+          Start from any of the twenty parts, or from one trick inside them. C works while watching too.
+        </button>
         <a id="intro" class="choice" href="./intro.html">
           <b>See how it works <kbd>I</kbd></b>
           Seven small experiments with memory, windows and palettes, the ideas behind every effect. Good before the demo, or after.
         </a>
       </nav>
     </div>
+    <dialog id="chapters" aria-label="Chapters">
+      <header>
+        <h2>Chapters</h2>
+        <span class="hint"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span>
+        <span class="hint"><kbd>Enter</kbd> play from there</span>
+        <button>Close <kbd>Esc</kbd></button>
+      </header>
+      <ol></ol>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

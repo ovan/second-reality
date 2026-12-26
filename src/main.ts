@@ -1,4 +1,5 @@
 import './style.css';
+import { ChapterList, SECTIONS } from './chapters';
 import { Dis } from './core/dis';
 import { Music } from './core/music';
 import { Presenter } from './core/presenter';
@@ -13,16 +14,16 @@ import { SONGS, TIMELINE } from './timeline';
 const DEFAULT_STILL = 105;
 
 const params = new URLSearchParams(location.search);
-const first = Math.max(0, TIMELINE.findIndex((e) => e.id === params.get('part')));
-const parts = TIMELINE.slice(first).map((e) => e.part);
-const startOrder = Number(params.get('order') ?? TIMELINE[first].order);
-const startRow = Number(params.get('row') ?? TIMELINE[first].row);
+/** Where the demo starts: a part ('techno') or a section in it ('techno.bars'). */
+const START = [...TIMELINE.map((e) => e.id), ...SECTIONS].find((id) => id === params.get('part')) ?? TIMELINE[0].id;
+const entryOf = (id: string) => TIMELINE.findIndex((e) => e.id === id.split('.')[0]);
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const hud = document.getElementById('hud') as HTMLDivElement;
 const landing = document.getElementById('landing') as HTMLDivElement;
 const startButton = document.getElementById('start') as HTMLButtonElement;
 const fullButton = document.getElementById('start-full') as HTMLButtonElement;
+const chapterButton = document.getElementById('start-chapter') as HTMLButtonElement;
 const status = document.getElementById('status') as HTMLParagraphElement;
 const keys = document.getElementById('keys') as HTMLDivElement;
 const spaceLabel = document.getElementById('space-label') as HTMLSpanElement;
@@ -136,6 +137,8 @@ addEventListener('keydown', (e) => {
     if (!e.repeat) jumpSection(e.key === 'ArrowUp' ? 1 : -1);
   } else if (e.key === 'Escape' && state === 'running' && !paused) {
     player?.runner.skipPart();
+  } else if (e.key === 'c' || e.key === 'C') {
+    openChapters();
   } else if (e.key === 'd' || e.key === 'D') {
     hud.classList.toggle('hidden');
   } else if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
@@ -148,12 +151,29 @@ addEventListener('keydown', (e) => {
     updateKeys();
   }
 });
+
 function jumpSection(direction: 1 | -1): void {
   if (!player) return;
-  const { runner, music, dis } = player;
+  const { runner, dis } = player;
+  // Playback may have started in the middle: what came before is still reachable.
+  const earlier = SECTIONS[SECTIONS.indexOf(dis.phase) - 1];
+  if (direction < 0 && runner.inFirstSection && earlier) return jumpTo(earlier);
   const from = runner.frame;
   runner.seekSection(direction);
-  if (runner.frame === from) return;
+  if (runner.frame !== from) landed();
+}
+
+/** Goes to a part or section while playing or paused. */
+function jumpTo(id: string): void {
+  if (!player) return;
+  // Paused, a part shows its first section, since it may open on black.
+  startAt(paused ? (SECTIONS.find((s) => s === id || s.startsWith(`${id}.`)) ?? id) : id);
+  landed();
+}
+
+/** Makes picture and sound follow a jump. */
+function landed(): void {
+  const { runner, music, dis } = player!;
   pendingSteps = 0;
   if (paused) {
     // Many sections open on black or a white flash; show the effect instead.
@@ -164,7 +184,26 @@ function jumpSection(direction: 1 | -1): void {
   }
 }
 
-const startsFrom = first ? `Starts from: ${parts[0].name}` : '';
+// The list holds the demo still while it is open, by stopping the clock it runs on.
+const chapters = new ChapterList(
+  (id) => {
+    if (state !== 'running') return launch(false, id);
+    jumpTo(id);
+    if (!paused) void player?.ctx.resume();
+  },
+  () => {
+    if (state === 'running' && !paused) void player?.ctx.resume();
+  },
+);
+
+function openChapters(): void {
+  if (state === 'loading') return;
+  if (state === 'running') void player?.ctx.suspend();
+  chapters.show(state === 'running' ? (player?.dis.phase ?? '') : '');
+}
+chapterButton.addEventListener('click', openChapters);
+
+const startsFrom = START === TIMELINE[0].id ? '' : `Starts from: ${[TIMELINE[entryOf(START)].part.name, NOTES[START]?.title].filter(Boolean).join(', ')}`;
 status.textContent = startsFrom;
 void drawLogo(document.getElementById('logo') as HTMLCanvasElement);
 
@@ -172,7 +211,7 @@ startButton.addEventListener('click', () => launch(false));
 fullButton.addEventListener('click', () => launch(true));
 
 /** Starts the demo, alone in full screen or with the notes beside it. */
-function launch(full: boolean): void {
+function launch(full: boolean, from = START): void {
   if (state === 'loading' || state === 'running') return;
   (document.activeElement as HTMLElement | null)?.blur(); // Space means the first choice again next time
   // Before anything is loaded: browsers allow full screen only right after a key or click.
@@ -180,25 +219,34 @@ function launch(full: boolean): void {
   panel.toggle(!full);
   panelBefore = true;
   updateKeys();
-  void play();
+  void play(from);
 }
 
-async function play(): Promise<void> {
+/** Runs the demo up to the start of a part or section. The audio has to follow. */
+function startAt(id: string): void {
+  const { music, runner } = player!;
+  const first = entryOf(id);
+  const entry = TIMELINE[first];
+  const given = (name: 'order' | 'row') => Number((id === START && params.get(name)) || entry[name]);
+  music.select(entry.song);
+  runner.start(TIMELINE.slice(first).map((e) => e.part), music.timeOf(given('order'), given('row')));
+  if (id !== entry.id) runner.seekPhase(id);
+}
+
+async function play(from: string): Promise<void> {
   state = 'loading';
   status.textContent = 'Loading...';
   try {
     if (!player) {
       const ctx = new AudioContext();
-      const [music] = await Promise.all([Music.create(ctx), ...parts.map((p) => p.load())]);
+      const [music] = await Promise.all([Music.create(ctx), ...TIMELINE.map((e) => e.part.load())]);
       for (const song of SONGS) await music.load(song);
       const dis = new Dis(music);
       player = { ctx, music, dis, runner: new Runner(music, dis, vga) };
       requestAnimationFrame(loop);
     }
-    player.music.select(TIMELINE[first].song);
-    const startTime = player.music.timeOf(startOrder, startRow);
-    player.runner.start(parts, startTime);
-    player.music.play(startTime);
+    startAt(from);
+    player.music.play(player.runner.time);
   } catch (e) {
     console.error(e);
     state = 'idle';
