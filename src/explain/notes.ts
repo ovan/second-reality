@@ -27,6 +27,53 @@ const LEVELS: ViewSpec = {
 };
 
 export const NOTES: Record<string, Note> = {
+  'title.fade': {
+    title: 'Fading in from white',
+    line: 'The picture is complete from the start.',
+    text: 'All 128,000 pixels are drawn while every color is white, so nothing can be seen. Then each color moves a 128th of the way to its real value per frame. The screen shows nothing but palette changes; the pixels are never touched again.',
+    music: 'Ends the intro, before this music starts',
+    views: [{ kind: 'spectrum' }],
+  },
+  'glenz.floor': {
+    title: 'A floor out of one flat picture',
+    still: 75, // the title has to be wiped away first
+    line: 'It only gets taller and shorter.',
+    text: 'The checkered floor is one picture, already drawn in perspective. To make it swing down, fewer or more of its lines are spread over a taller or shorter area. The front side, 8 lines high, is copied below it unchanged. Before that, black closes in on the title from above and below.',
+    music: 'Starts 19 rows before a marker',
+    cue: (row) => row === 45,
+    views: [{ kind: 'floor' }],
+  },
+  'glenz.bounce': {
+    title: 'Squashed by the floor',
+    still: 165,
+    line: 'Lower means wider, like jelly.',
+    text: 'The shape is a cube with a point on every side. When it sinks into the floor it gets lower and wider by the same amount, and a spring pulls it back into shape, a little less each time. Corners that would go through the floor are simply moved up to it.',
+    music: 'Starts 333 ticks after the floor',
+    views: [{ kind: 'wire' }],
+  },
+  'glenz.faces': {
+    title: 'Glass without mixing colors',
+    still: 245, // it bounces out of view before that
+    line: 'Front and back use different bits.',
+    text: 'A pixel is one byte. Front sides use its upper four bits, so each has 16 colors of its own; back sides use bit 2. Where they overlap, both are simply in the same byte, and the palette holds the mixed color for every combination. How large a side looks sets its brightness.',
+    music: 'No cues while it turns',
+    views: [{ kind: 'glass' }, { kind: 'spectrum' }],
+  },
+  'glenz.two': {
+    title: 'A second shape in the same byte',
+    line: 'The red one lives in the low bits.',
+    text: 'The red shape takes the three lowest bits: bit 0 for front sides, bits 1 and 2 for the back. That gives it eight shades of red, and each side of the first shape has its own tinted copy of them. Two see-through shapes turn, and not one pixel is ever read back or blended.',
+    music: 'No cues while they turn',
+    views: [{ kind: 'glass' }, { kind: 'spectrum' }],
+  },
+  'glenz.edges': {
+    title: 'Only the edges are drawn',
+    line: 'Amber: pixels written in this frame.',
+    text: 'No side is ever filled. The edges on each screen line are sorted, and walking along them gives the color between every two. The list is then compared with the last frame, and only the strips that differ are written. Large areas that stay the same cost nothing.',
+    music: 'Ends 15 rows before a marker',
+    cue: (row) => row === 49,
+    views: [{ kind: 'changed' }],
+  },
   'tunnel.queue': {
     title: 'A tunnel is a queue of circles',
     line: 'Follow the amber circle.',

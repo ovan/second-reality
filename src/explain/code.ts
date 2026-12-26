@@ -5,12 +5,14 @@ import comanSource from '../parts/coman/index.ts?raw';
 import cubeSource from '../parts/cube/index.ts?raw';
 import dotsSource from '../parts/dots/index.ts?raw';
 import forestSource from '../parts/forest/index.ts?raw';
+import glenzSource from '../parts/glenz/index.ts?raw';
 import jellySource from '../parts/jelly/index.ts?raw';
 import lensSource from '../parts/lens/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
 import plasmaSource from '../parts/plasma/index.ts?raw';
 import copperSource from '../parts/plasma/copper.ts?raw';
 import technoSource from '../parts/techno/index.ts?raw';
+import titleSource from '../parts/title/index.ts?raw';
 import tunnelSource from '../parts/tunnel/index.ts?raw';
 import waterSource from '../parts/water/index.ts?raw';
 import original from './original.json';
@@ -22,6 +24,8 @@ export interface Excerpt {
 
 /** Part id to its source files. */
 const OURS: Record<string, [string, string][]> = {
+  title: [['src/parts/title/index.ts', titleSource]],
+  glenz: [['src/parts/glenz/index.ts', glenzSource]],
   tunnel: [['src/parts/tunnel/index.ts', tunnelSource]],
   techno: [['src/parts/techno/index.ts', technoSource]],
   panic: [['src/parts/panic/index.ts', panicSource]],

@@ -1,4 +1,28 @@
 {
+  "title.fade": {
+    "file": "BEG/BEG.C",
+    "text": "for(c=0;c<=128;c++)\n{\n    for(a=0;a<768-3;a++) pal2[a]=((128-c)*63+palette[a]*c)/128;\n    dis_waitb();\n    setpalarea(pal2,0,254);"
+  },
+  "glenz.floor": {
+    "file": "GLENZ/MAIN.C",
+    "text": "y=yy/16;\ny1=130+y/2;\ny2=130+y*3/2;\nif(y2!=y1) b=25600/(y2-y1);\n\nfor(c=0,ry=y1;ry<y2;ry++,pd+=320,c+=b)\n{\n    if(ry>199) continue;\n    memcpy(pd,fcrow[c/256],320);"
+  },
+  "glenz.bounce": {
+    "file": "GLENZ/MAIN.C",
+    "text": "yposa+=31;\nypos+=yposa/40;\nif(ypos>-300)\n{\n    ypos-=yposa/40;\n    yposa=-yposa*boingm/boingd;\n    boingm+=2; boingd++;\n    //jelloa=500;\n}\nif(ypos>-900 && yposa>0)\n{\n    jello=(ypos+900)*5/3;\n    jelloa=0;\n\nyscale=xscale=120+jello/30;\nzscale=120-jello/30;\na=jello;\njello+=jelloa;\nif((a<0 && jello>0) || (a>0 && jello<0))\n{\n    jelloa=jelloa*5/6;\n}\na=jello/20;\njelloa-=a;"
+  },
+  "glenz.faces": {
+    "file": "GLENZ/VEC.ASM",
+    "text": "shr    al,1\nand    al,1\nshl    al,2\nmov    es:[bx-2],ax\n\nshl    al,3\nmov    es:[bx-2],al"
+  },
+  "glenz.two": {
+    "file": "GLENZ/VEC.ASM",
+    "text": "jc    @@1\nmov    al,es:[bx-2]\nshr    al,1\nand    al,1\nmov    es:[bx-2],al"
+  },
+  "glenz.edges": {
+    "file": "GLENZ/NEW.ASM",
+    "text": "@@21:    cmp    dx,cx\n    jb    @@23\n    je    @@22\n  ;cx<dx\n    cmp    al,ah\n    je    @@31\n    push    cx\n    sub    cx,di\n  ;cmp    cx,4\n  ;jae    @@r1\n  ;rep    stosb\n    fillmacro\n    pop    cx\n@@31:    mov    di,cx\n    shr    ecx,16\n    xor    al,cl\n\nl1:    mov    ah,al\n    or    ah,fs:[di]\n    mov    es:[di],ah\n    inc    di\n    loop    l1"
+  },
   "tunnel.queue": {
     "file": "TUNNELI/TUN10.PAS",
     "text": "putki[100].x := cosit[sy and 2047]-sinit[sy*3 and 4095]-cosit[sx and 2047];\nputki[100].y := sinit[sx*2 and 4095]-cosit[sx and 2047]+sinit[y and 4095];\nmove(putki[1],putki[0],ofs(putki[100])-ofs(putki[0]));\ninc(sy);\ninc(sx);"

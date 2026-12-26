@@ -43,7 +43,12 @@ export type ViewSpec =
   | { kind: 'reflect' }
   | { kind: 'map' }
   | { kind: 'ray' }
-  | { kind: 'jelly' };
+  | { kind: 'jelly' }
+  | { kind: 'spectrum' }
+  | { kind: 'floor' }
+  | { kind: 'wire' }
+  | { kind: 'glass' }
+  | { kind: 'changed' };
 
 export interface View {
   el: HTMLElement;
@@ -1027,6 +1032,121 @@ function jellyView(): View {
   };
 }
 
+/** All 256 palette entries, 32 to a line. */
+function spectrumView(): View {
+  const [COLS, CELL] = [32, 10];
+  const fig = new Figure('All 256 colors right now', COLS * CELL, 8 * CELL, '4 / 1');
+  return {
+    el: fig.el,
+    update(vga) {
+      const lut = dacPixels(vga);
+      for (let y = 0; y < 8 * CELL; y++) {
+        for (let x = 0; x < COLS * CELL; x++) {
+          fig.px[y * COLS * CELL + x] = lut[Math.floor(y / CELL) * COLS + Math.floor(x / CELL)];
+        }
+      }
+      fig.flush();
+    },
+  };
+}
+
+/** The floor as stored and as shown, with every 20th line of it marked. */
+function floorView(): View {
+  const stored = new Figure('The floor as stored', 320, 116, '320 / 139');
+  const shown = new Figure('The same lines on screen', 320, 200);
+  const el = element('div', 'fig-stack');
+  el.append(stored.el, shown.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.glenz;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      const marked = (line: number) => line >= 0 && line % 20 < 1;
+      for (let y = 0; y < 116; y++) {
+        for (let x = 0; x < 320; x++) {
+          const c = p.floor[48 + y * 320 + x] * 3;
+          stored.px[y * 320 + x] = marked(y)
+            ? AMBER_PX
+            : 0xff000000 | (p.floor[c + 2] << 18) | (p.floor[c + 1] << 10) | (p.floor[c] << 2);
+        }
+      }
+      for (let y = 0; y < 200; y++) {
+        for (let x = 0; x < 320; x++) {
+          const a = y * 320 + x;
+          shown.px[a] = marked(p.floorLines[y]) ? AMBER_PX : vga.mode === 'chained256' ? lut[vga.linear[a]] : BLACK_PX;
+        }
+      }
+      stored.flush();
+      shown.flush();
+    },
+  };
+}
+
+/** The first shape as wires: front sides in amber, back sides in gray. */
+function wireView(): View {
+  const [W, H] = [480, 360];
+  const fig = new Figure('', W, H);
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.glenz;
+      if (!p) return;
+      const percent = (v: number) => Math.round((v / 120) * 100);
+      fig.label = `Width ${percent(p.across)}%, height ${percent(p.height)}%`;
+      const { ctx } = fig;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      const at = (i: number): Point => [p.corners[i][0] * 1.5, p.corners[i][1] * 1.8];
+      for (const front of [false, true]) {
+        const lines = p.faces.filter((f) => f.front === front).flatMap((f) =>
+          f.points.map((c, i): [Point, Point] => [at(c), at(f.points[(i + 1) % 3])]));
+        strokeRows(ctx, lines, front ? 2 : 1, front ? AMBER : '#77746e');
+      }
+    },
+  };
+}
+
+/** The bits of the shapes, taken apart. */
+function glassView(): View {
+  const front = new Figure('Bits 4 to 7: front sides', 320, 200);
+  const low = new Figure('Bits 0 to 3: the rest', 320, 200);
+  return {
+    el: row(front, low),
+    update(_vga, dis) {
+      const p = dis.probe.glenz;
+      if (!p) return;
+      for (let i = 0; i < 64000; i++) {
+        front.px[i] = gray(p.colors[i] & 0xf0);
+        low.px[i] = gray((p.colors[i] & 7) * 34);
+      }
+      front.flush();
+      low.flush();
+    },
+  };
+}
+
+/** The pixels written in the current frame. */
+function changedView(): View {
+  const fig = new Figure('', 320, 200);
+  return {
+    el: fig.el,
+    update(vga, dis) {
+      const p = dis.probe.glenz;
+      if (!p) return;
+      let count = 0;
+      dimScreen(fig, vga);
+      for (let i = 0; i < 64000; i++) {
+        if (!p.changed[i]) continue;
+        fig.px[i] = AMBER_PX;
+        count++;
+      }
+      fig.label = `Written in this frame: ${Math.round(count / 640)}% of the screen`;
+      fig.flush();
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -1060,5 +1180,10 @@ export function createView(spec: ViewSpec): View {
     case 'map': return mapView();
     case 'ray': return rayView();
     case 'jelly': return jellyView();
+    case 'spectrum': return spectrumView();
+    case 'floor': return floorView();
+    case 'wire': return wireView();
+    case 'glass': return glassView();
+    case 'changed': return changedView();
   }
 }

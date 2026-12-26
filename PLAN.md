@@ -1,7 +1,7 @@
 # Plan: the rest of the demo
 
-12 of 22 parts are done: everything from the dot tunnel to the jelly picture,
-which is the first milestone below. Everything set to
+14 of 22 parts are done: the title picture and everything set to MUSIC1, which
+is the second milestone below. Everything set to
 MUSIC1 comes first, then the intro and ending, which share a 3D engine and
 need a second song.
 

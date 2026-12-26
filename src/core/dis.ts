@@ -1,6 +1,7 @@
 import type { ComanProbe } from '../parts/coman';
 import type { CubeProbe } from '../parts/cube';
 import type { DotsProbe } from '../parts/dots';
+import type { GlenzProbe } from '../parts/glenz';
 import type { JellyProbe } from '../parts/jelly';
 import type { LensProbe, RotoProbe } from '../parts/lens';
 import type { PlasmaProbe } from '../parts/plasma';
@@ -32,6 +33,7 @@ export interface Probe {
   forest: ScrollProbe | null;
   water: ScrollProbe | null;
   dots: DotsProbe | null;
+  glenz: GlenzProbe | null;
   coman: ComanProbe | null;
   jelly: JellyProbe | null;
 }
@@ -57,7 +59,7 @@ export class Dis {
   phase = '';
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
-    plasma: null, cube: null, water: null, dots: null, coman: null, jelly: null,
+    plasma: null, cube: null, water: null, dots: null, glenz: null, coman: null, jelly: null,
   };
 
   constructor(private readonly music: Music) {}

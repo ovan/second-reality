@@ -8,6 +8,12 @@ import path from 'node:path';
 
 const root = path.resolve(process.argv[2] ?? 'reference/SecondReality');
 const spec = {
+  'title.fade': ['BEG/BEG.C', ['lineblit(', 'for(c=0;c<=128;c++)', 'setpalarea(pal2,0,254);']],
+  'glenz.floor': ['GLENZ/MAIN.C', ['yy=0; ya=0;', 'y=yy/16;', 'if(y2!=y1)'], ['memset(pd,0,320);', 'for(c=0,ry=y1;', 'memcpy(pd,fcrow[c/256],320);']],
+  'glenz.bounce': ['GLENZ/MAIN.C', ['if(frame<640+70)', 'yposa+=31;', 'jelloa=0;'], ['else if(ypos<-2800)', 'yscale=xscale=', 'jelloa-=a;']],
+  'glenz.faces': ['GLENZ/VEC.ASM', ['mov cs:rolused[bx],0', 'shr al,1', 'mov es:[bx-2],ax'], ['@@rc2:', 'shl al,3', 'mov es:[bx-2],al']],
+  'glenz.two': ['GLENZ/VEC.ASM', ['demo_glz2 PROC NEAR', 'jc @@1', 'mov es:[bx-2],al']],
+  'glenz.edges': ['GLENZ/NEW.ASM', ['ng_pass3 PROC NEAR', '@@21: cmp dx,cx', 'xor al,cl'], ['fillmacro MACRO', 'l1: mov ah,al', 'loop l1']],
   'tunnel.queue': ['TUNNELI/TUN10.PAS', ['repeat', 'putki[100].x :=', 'inc(sx);']],
   'tunnel.dots': ['TUNNELI/TUN10.PAS', ['mov    bp,BY', '@a:', 'jnz    @a']],
   'techno.rings': ['TECHNO/KOEB.ASM', ['do_interference PROC', 'mov si,cs:palanimc', 'mov cs:palanimc,si'], ['@@pf1:', 'mov si,cs:palanimc', 'call mixpal']],

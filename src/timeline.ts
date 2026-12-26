@@ -3,16 +3,21 @@ import { coman } from './parts/coman';
 import { cube } from './parts/cube';
 import { dots } from './parts/dots';
 import { forest } from './parts/forest';
+import { glenz } from './parts/glenz';
 import { jelly } from './parts/jelly';
 import { lensPart } from './parts/lens';
 import { panic } from './parts/panic';
 import { plasma } from './parts/plasma';
 import { techno } from './parts/techno';
+import { title } from './parts/title';
 import { tunnel } from './parts/tunnel';
 import { water } from './parts/water';
 
 // The parts in demo order, with the MUSIC1 position each one starts from when
 // it is the first to play. In sequence they start when the previous part ends.
+//  - Title: ends the intro, which has its own music; MUSIC1 starts after it.
+//    Until the intro is ported it plays over the start of MUSIC1.
+//  - Glenz: wipes the title away 19 rows before the marker at order 3.
 //  - Tunnel: Glenz ends 15 rows before the "+++" marker at order 14.
 //  - Techno: waits for the marker at order 19 (musplus -4, order 18 row 60).
 //  - Panic: Techno holds its last picture until just before order 38.
@@ -33,6 +38,8 @@ interface TimelineEntry {
 
 export const SONG = 'music1';
 export const TIMELINE: TimelineEntry[] = [
+  { id: 'title', part: title, order: 0, row: 0 },
+  { id: 'glenz', part: glenz, order: 2, row: 44 },
   { id: 'tunnel', part: tunnel, order: 13, row: 49 },
   { id: 'techno', part: techno, order: 18, row: 56 },
   { id: 'panic', part: panic, order: 37, row: 56 },
