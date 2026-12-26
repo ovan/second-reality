@@ -3,6 +3,8 @@
 A port of Future Crew's Second Reality (1993) to the browser, written to stay
 close to the original code (released into the public domain in 2013).
 
+**Watch it: https://ovan.github.io/second-reality/**
+
 ## Why
 
 Second Reality won the PC demo competition at Assembly '93. I first saw it a year
