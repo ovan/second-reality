@@ -26,12 +26,12 @@ try {
   const { Vga } = await load('/src/core/vga.ts');
   const { Runner } = await load('/src/core/runner.ts');
   const { Music } = await load('/src/core/music.ts');
-  const { TIMELINE, SONG } = await load('/src/timeline.ts');
+  const { TIMELINE, SONGS } = await load('/src/timeline.ts');
   const { NOTES } = await load('/src/explain/notes.ts');
   const { originalCode, ourCode } = await load('/src/explain/code.ts');
 
   const music = new Music({ currentTime: 0 }, { onProgress() {}, onError() {} });
-  await music.load(SONG);
+  for (const song of SONGS) await music.load(song);
   const parts = TIMELINE.map((e) => e.part);
   await Promise.all(parts.map((p) => p.load()));
   const vga = new Vga();
@@ -41,7 +41,7 @@ try {
     const h = createHash('md5');
     for (const m of [...vga.planes, vga.linear, vga.dac]) h.update(m);
     const { mode, height, rowBytes, start, pan, split } = vga;
-    const rest = [mode, height, rowBytes, start, pan, split, music.order, music.row, dis.getmframe(), dis.phase, runner.part?.name];
+    const rest = [runner.time, mode, height, rowBytes, start, pan, split, music.order, music.row, dis.getmframe(), dis.phase, runner.part?.name];
     return h.update(JSON.stringify(rest)).digest('hex');
   };
 
@@ -52,20 +52,22 @@ try {
   const cues = {};
   const starts = [];
   let phase = '';
+  let song = '';
   let slowest = 0;
   while (true) {
     const before = performance.now();
-    runner.update(t0 + (runner.frame + 1.5) / 70);
+    runner.update(runner.time + 1.5 / 70);
     slowest = Math.max(slowest, performance.now() - before);
     if (!runner.part) break;
     states.push(state());
     if (dis.phase !== phase) {
       phase = dis.phase;
       starts.push(runner.frame);
-      cues[phase] = `${music.order}:${music.row}`;
+      if (runner.part.music) song = `${runner.part.music.song} `;
+      cues[phase] = `${song}${music.order}:${music.row}`;
     }
   }
-  cues.end = `${music.order}:${music.row}`;
+  cues.end = `${song}${music.order}:${music.row}`;
   console.log(`${states.length} frames, ${(states.length / 70).toFixed(0)} s, slowest ${slowest.toFixed(1)} ms`);
   if (process.argv.includes('--update')) fs.writeFileSync(cuesFile, `${JSON.stringify(cues, null, 2)}\n`);
   assert.deepEqual(cues, JSON.parse(fs.readFileSync(cuesFile, 'utf8')), 'section cues');
@@ -91,6 +93,8 @@ try {
   assert.equal(runner.frame, last, 'seeking past the end stops at the last frame');
   for (const s of starts) for (const f of [s + 1, s, s - 1]) seek(f);
   for (const s of starts) for (let f = s + 8; f > s; f--) seek(f);
+  // The ends of parts, where what replays leave out would show up.
+  for (const s of [...starts.slice(1), last + 1]) for (const f of [s - 1, s - 5, s - 40]) seek(f);
   let seed = 7;
   for (let i = 0; i < 80; i++) seek((seed = (seed * 48271) % 2147483647) % states.length);
   console.log(`seeks ok, slowest ${worst.toFixed(0)} ms`);

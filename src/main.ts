@@ -6,7 +6,7 @@ import { Runner } from './core/runner';
 import { Vga } from './core/vga';
 import { NOTES } from './explain/notes';
 import { Panel } from './explain/panel';
-import { SONG, TIMELINE } from './timeline';
+import { SONGS, TIMELINE } from './timeline';
 
 /** How far into a section a paused jump lands: 1.5 s, less than any section lasts. */
 const DEFAULT_STILL = 105;
@@ -160,11 +160,12 @@ async function play(): Promise<void> {
     if (!player) {
       const ctx = new AudioContext();
       const [music] = await Promise.all([Music.create(ctx), ...parts.map((p) => p.load())]);
-      await music.load(SONG);
+      for (const song of SONGS) await music.load(song);
       const dis = new Dis(music);
       player = { ctx, music, dis, runner: new Runner(music, dis, vga) };
       requestAnimationFrame(loop);
     }
+    player.music.select(TIMELINE[first].song ?? SONGS[0]);
     const startTime = player.music.timeOf(startOrder, startRow);
     player.runner.start(parts, startTime);
     player.music.play(startTime);
@@ -197,6 +198,7 @@ function loop(): void {
   } else if (state === 'running') {
     const now = music.now();
     if (now !== null) runner.update(now);
+    if (music.outdated) music.seek(runner.time);
     if (!runner.part) {
       state = 'ended';
       music.stop();

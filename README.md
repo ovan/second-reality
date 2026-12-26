@@ -8,9 +8,9 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173, click or press Space to start
 
-Plays thirteen consecutive parts: `title`, `glenz`, `tunnel`, `techno`, `panic`,
-`forest`, `lens`, `plasma`, `cube`, `dots`, `water`, `coman`, `jelly`. The rest
-is planned in `PLAN.md`.
+Plays fourteen consecutive parts: `title`, `glenz`, `tunnel`, `techno`, `panic`,
+`forest`, `lens`, `plasma`, `cube`, `dots`, `water`, `coman`, `jelly`,
+`city`. The rest is planned in `PLAN.md`.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
 the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
@@ -25,6 +25,7 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `F` sho
   `dis_waitb()`; the runner steps them at 70 Hz against the song time.
 - `src/core/dis.ts`: the DIS sync calls (`musrow`, `musplus`, `getmframe`...).
 - `src/core/music.ts`: libopenmpt (chiptune3) in an AudioWorklet.
+- `src/visu/`: the 3D engine and the reader for its scenes.
 - `src/parts/<name>/`: one folder per part. Parts share the VGA, so one can
   pick up the picture the previous one left (Panic does). The order and music
   cues are in `src/timeline.ts`.

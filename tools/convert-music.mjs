@@ -2,7 +2,12 @@
 // Converts the Second Reality music files (MUSIC0.S3M, MUSIC1.S3M) into
 // standard, playable S3M files, and optionally writes a JSON sync table.
 //
-// Usage: node tools/convert-music.mjs <in.s3m> <out.s3m> [<out-sync.json>]
+// Usage: node tools/convert-music.mjs <in.s3m> <out.s3m> [<out-sync.json>] [<first order>]
+//
+// MUSIC0.S3M holds several pieces in one order list, and the demo starts it in
+// the middle for the ending. Given a first order, the output only has the
+// orders from there to the next end mark, so that it is a normal song. The
+// sync table keeps the original order numbers and says where it starts.
 //
 // Format notes (found by disassembling the STMIK.300 player, row decoder at
 // code offset 0x4555 of its OMF code segment):
@@ -94,7 +99,8 @@ function orderZplus(orders) {
 }
 
 function main() {
-  const [inPath, outPath, syncPath] = process.argv.slice(2);
+  const [inPath, outPath, syncPath, firstArg] = process.argv.slice(2);
+  const firstOrder = Number(firstArg ?? 0);
   if (!inPath || !outPath) {
     fail('usage: node tools/convert-music.mjs <in.s3m> <out.s3m> [<out-sync.json>]');
   }
@@ -129,6 +135,12 @@ function main() {
     }
   }
 
+  if (firstOrder) {
+    const end = orders.indexOf(0xff, firstOrder);
+    const piece = orders.slice(firstOrder, end < 0 ? ordNum : end);
+    for (let i = 0; i < ordNum; i++) buf[0x60 + i] = piece[i] ?? 0xff;
+  }
+
   fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
   fs.writeFileSync(outPath, buf);
 
@@ -148,6 +160,7 @@ function main() {
       title,
       initialSpeed: buf[0x31],
       initialTempo: buf[0x32],
+      firstOrder,
       orders,
       plusMarkerOrderIndices: orders.flatMap((o, i) => (o === 0xfe ? [i] : [])),
       orderZplus: orderZplus(orders),

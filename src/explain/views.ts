@@ -10,6 +10,7 @@ import { COLUMNS, LINES, plasmaWaves, type PlasmaProbe } from '../parts/plasma';
 import { DOTS, type DotsProbe } from '../parts/dots';
 import { WIDTH } from '../parts/jelly';
 import { TEXT_H, TEXT_W } from '../parts/water';
+import { fill, type FlatPolygon } from '../visu/engine';
 
 export type ViewSpec =
   | { kind: 'layers'; layers: { label: string; mask: number }[] }
@@ -48,7 +49,12 @@ export type ViewSpec =
   | { kind: 'floor' }
   | { kind: 'wire' }
   | { kind: 'glass' }
-  | { kind: 'changed' };
+  | { kind: 'changed' }
+  | { kind: 'recording' }
+  | { kind: 'painting' }
+  | { kind: 'above' }
+  | { kind: 'outlines' }
+  | { kind: 'shades' };
 
 export interface View {
   el: HTMLElement;
@@ -1147,6 +1153,142 @@ function changedView(): View {
   };
 }
 
+/** Bytes of the recording used by each picture around now. */
+function recordingView(): View {
+  const [W, H, SPAN] = [480, 200, 240];
+  const fig = new Figure('', W, H, `${W} / ${H}`);
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.city;
+      if (!p) return;
+      const { ctx } = fig;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      const from = Math.max(1, p.picture - SPAN + 1);
+      for (let i = from; i <= p.picture; i++) {
+        const bytes = p.bytes[i] - p.bytes[i - 1];
+        ctx.fillStyle = i === p.picture ? AMBER : '#77746e';
+        const h = Math.min(H, bytes * 1.5);
+        ctx.fillRect((i - from) * (W / SPAN), H - h, W / SPAN - 0.5, h);
+      }
+      const used = p.picture ? p.bytes[p.picture] - p.bytes[p.picture - 1] : 0;
+      fig.label = `Picture ${p.picture} of ${p.pictures - 1}: ${used} bytes`;
+    },
+  };
+}
+
+/** Small screens to draw polygons on that are not the VGA's. */
+function scratchScreen(): { planes: Uint8Array[]; clear(color: number): void; show(fig: Figure, lut: Uint32Array): void } {
+  const planes = [0, 1, 2, 3].map(() => new Uint8Array(200 * 80));
+  return {
+    planes,
+    clear: (color) => planes.forEach((p) => p.fill(color)),
+    show(fig, lut) {
+      for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) fig.px[y * 320 + x] = lut[planes[x & 3][y * 80 + (x >> 2)]];
+      fig.flush();
+    },
+  };
+}
+
+/** The picture after a third and two thirds of its polygons, and done. */
+function paintingView(): View {
+  const figs = [1, 2, 3].map(() => new Figure('', 320, 200));
+  const screen = scratchScreen();
+  const el = element('div', 'fig-stack');
+  el.append(row(figs[0], figs[1]), figs[2].el);
+  return {
+    el,
+    update(_vga, dis) {
+      const p = dis.probe.city;
+      if (!p) return;
+      const lut = rgbPixels(p.palette).slice();
+      lut[255] = BLACK_PX;
+      const all = p.report.drawn;
+      screen.clear(255);
+      let done = 0;
+      figs.forEach((fig, i) => {
+        const until = Math.round((all.length * (i + 1)) / 3);
+        for (; done < until; done++) fill(all[done], { planes: screen.planes, start: 0 });
+        fig.label = `${until} of ${all.length} sides`;
+        screen.show(fig, lut);
+      });
+    },
+  };
+}
+
+/** The objects from above, as seen from the camera. */
+function aboveView(): View {
+  const [W, H] = [480, 360];
+  const fig = new Figure('', W, H);
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.city;
+      if (!p) return;
+      const { ctx } = fig;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+      const things = p.objects.filter((o) => o.depth < 1e9);
+      const reach = Math.max(8000, ...things.map((o) => o.middle.z), ...things.map((o) => Math.abs(o.middle.x))) * 1.1;
+      const at = (x: number, z: number): Point => [W / 2 + (x / reach) * H, H - 12 - (z / reach) * (H - 24)];
+      // Half the width of the view is 160 pixels at this many of distance.
+      const slope = 160 / 249;
+      strokeRows(ctx, [[at(0, 0), at(-reach * slope, reach)], [at(0, 0), at(reach * slope, reach)]], 2.5, AMBER);
+      for (const o of things) {
+        const [x, y] = at(o.middle.x, o.middle.z);
+        const ship = o.name.startsWith('s01');
+        ctx.fillStyle = ship ? AMBER : '#b9b4aa';
+        ctx.fillRect(x - 4, y - 4, 8, 8);
+      }
+      fig.label = `From above: ${things.length} objects, the spaceship in amber`;
+    },
+  };
+}
+
+/** Outlines of the sides that are drawn, and of those facing away. */
+function outlinesView(): View {
+  const fig = new Figure('', 480, 300);
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.city;
+      if (!p) return;
+      const { ctx } = fig;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 480, 300);
+      const lines = (list: { x: number[]; y: number[] }[]) =>
+        list.flatMap(({ x, y }) => x.map((_, i): [Point, Point] => {
+          const k = (i + 1) % x.length;
+          return [[x[i] * 1.5, y[i] * 1.5], [x[k] * 1.5, y[k] * 1.5]];
+        }));
+      strokeRows(ctx, lines(p.report.hidden), 1, '#77746e');
+      strokeRows(ctx, lines(p.report.drawn), 1.5, AMBER);
+      fig.label = `Drawn: ${p.report.drawn.length} sides, skipped: ${p.report.hidden.length}`;
+    },
+  };
+}
+
+/** The picture with nothing but the light. */
+function shadesView(): View {
+  const fig = new Figure('Only the light, without colors', 320, 200);
+  const screen = scratchScreen();
+  const lut = Uint32Array.from({ length: 256 }, (_, i) => gray(Math.min(255, i * 8)));
+  return {
+    el: fig.el,
+    update(_vga, dis) {
+      const p = dis.probe.city;
+      if (!p) return;
+      screen.clear(0);
+      for (const side of p.report.drawn) {
+        const lit: FlatPolygon = { ...side, color: side.light, colors: side.lights?.map((l) => l * 256) ?? null };
+        fill(lit, { planes: screen.planes, start: 0 });
+      }
+      screen.show(fig, lut);
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -1185,5 +1327,10 @@ export function createView(spec: ViewSpec): View {
     case 'wire': return wireView();
     case 'glass': return glassView();
     case 'changed': return changedView();
+    case 'recording': return recordingView();
+    case 'painting': return paintingView();
+    case 'above': return aboveView();
+    case 'outlines': return outlinesView();
+    case 'shades': return shadesView();
   }
 }

@@ -18,6 +18,8 @@ export interface Part {
    */
   prepare?(vga: Vga): void;
   run(dis: Dis, vga: Vga): PartRun;
+  /** Given if the music is started anew with this part. */
+  music?: { song: string; order: number };
 }
 
 interface Checkpoint {
@@ -38,7 +40,8 @@ export class Runner {
   private parts: Part[] = [];
   private index = 0;
   private run: PartRun | null = null;
-  private startTime = 0;
+  /** Song time at a frame: where the current song was started. */
+  private clock = { frame: 0, time: 0 };
   private checkpoints: Checkpoint[] = [];
   /** Frames at which a part was skipped, so replays skip it there too. */
   private skips = new Set<number>();
@@ -58,13 +61,13 @@ export class Runner {
 
   /** The song time of the current frame. */
   get time(): number {
-    return this.startTime + this.frame / FRAME_RATE;
+    return this.clock.time + (this.frame - this.clock.frame) / FRAME_RATE;
   }
 
   start(parts: Part[], startTime: number): void {
     this.parts = parts;
-    this.startTime = startTime;
     this.frame = 0;
+    this.clock = { frame: 0, time: startTime };
     this.checkpoints = [];
     this.skips.clear();
     this.sections = [];
@@ -74,10 +77,11 @@ export class Runner {
     this.enter(0);
   }
 
-  /** Runs every frame due by a song time. */
+  /** Runs every frame due by a song time, but none after a change of song. */
   update(songTime: number): void {
-    const due = Math.floor((songTime - this.startTime) * FRAME_RATE);
-    while (this.frame < due && this.run) this.step();
+    const { clock } = this;
+    const due = clock.frame + Math.floor((songTime - clock.time) * FRAME_RATE);
+    while (this.frame < due && this.run && this.clock === clock) this.step();
   }
 
   /** Ends the current part on the next frame. */
@@ -138,8 +142,25 @@ export class Runner {
   private enter(index: number): void {
     const vga = this.vga.save();
     const dis = this.dis.save();
-    this.checkpoints.push({ frame: this.frame, index, restore: () => (vga(), dis()) });
+    const { clock } = this;
+    const song = this.music.save();
+    this.checkpoints.push({
+      frame: this.frame,
+      index,
+      restore: () => {
+        vga();
+        dis();
+        song();
+        this.clock = clock;
+      },
+    });
     this.index = index;
+    const restart = this.frame > 0 ? this.part?.music : undefined;
+    if (restart) {
+      this.music.select(restart.song);
+      this.clock = { frame: this.frame, time: this.music.timeOf(restart.order, 0) };
+      this.music.setTime(this.time);
+    }
     this.dis.partstart();
     this.run = this.part?.run(this.dis, this.vga) ?? null;
   }

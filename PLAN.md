@@ -1,7 +1,7 @@
 # Plan: the rest of the demo
 
-14 of 22 parts are done: the title picture and everything set to MUSIC1, which
-is the second milestone below. Everything set to
+15 of 22 parts are done: the title picture, everything set to MUSIC1, and the
+city flight. Everything set to
 MUSIC1 comes first, then the intro and ending, which share a 3D engine and
 need a second song.
 
@@ -24,7 +24,7 @@ after step 4 all of MUSIC1; after step 7 the whole demo.
   stay quick by not drawing frames that are only replayed (`dis.replaying`).
 - Step 2: VGA settings that change partway down the screen (done: the split
   screen, `Vga.split`, is all the plasma needed).
-- Step 5: a second song. MUSIC0 holds several pieces in one file: the intro
+- Step 5: a second song (done: a part can start one, `Part.music`). MUSIC0 holds several pieces in one file: the intro
   starts at order 0, the ending at order 18.
 - Step 7: 640-pixel-wide screens.
 

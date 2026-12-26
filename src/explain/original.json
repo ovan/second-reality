@@ -178,5 +178,25 @@
   "jelly.lines": {
     "file": "JPLOGO/JP.C",
     "text": "b=(long)(y-y1)*400L/(long)(y2-y1);\na=184+(sin1024[b*32/25]*xsc+32)/64;\na&=~1;\n\ny1+=y1a;\ny2+=y2a;\n\ny2a+=16;\nif(y2>400*16)\n{\n    y2-=y2a;\n    y2a=-y2a*mika/8;\n    if(mika<4) mika+=3;\n}\n\ny1a+=16;\n\nla=a;\na=(y2-y1)-400*16;\nif((a&0x8000)^(la&0x8000))\n{\n    y1a=y1a*7/8;\n}\ny1a+=a/8;\ny2a-=a/8;"
+  },
+  "city.path": {
+    "file": "VISU/C/U2E.C",
+    "text": "l=lsget(pflag);\nr->x+=l;\nl=lsget(pflag>>2);\nr->y+=l;\nl=lsget(pflag>>4);\nr->z+=l;\n\nfor(b=0;b<9;b++) if(pflag&(0x80<<b))\n{\n    r->m[b]+=lsget(2);"
+  },
+  "city.scene": {
+    "file": "VISU/C/U2E.C",
+    "text": "for(a=0;a<ordernum;a++)\n{\n    dis=co[c=order[a]].dist;\n    for(b=a-1;b>=0 && dis>co[order[b]].dist;b--)\n        order[b+1]=order[b];\n    order[b+1]=c;\n\nfor(a=0;a<ordernum;a++)\n{\n    dis=co[c=order[a]].dist;\n    for(b=a-1;b>=0 && dis>co[order[b]].dist;b--)\n        order[b+1]=order[b];\n    order[b+1]=c;\n}\n// Draw\nfor(a=0;a<ordernum;a++)\n{\n    int    x,y;\n    o=co[order[a]].o;\n    vis_drawobject(o);"
+  },
+  "city.project": {
+    "file": "VISU/ACALC.ASM",
+    "text": "imul    ds:_projmuly\nidiv    ebx\nadd    eax,ds:_projaddy\n\nmov    eax,ds:_projmulx\nimul    ecx\nidiv    ebx\nadd    eax,ds:_projaddx"
+  },
+  "city.sides": {
+    "file": "VISU/ADRAW.ASM",
+    "text": "movsx    eax,word ptr es:[di+nlist_x]\nimul    dword ptr fs:[si+vlist_x]\nmov    ebp,eax\nmov    ecx,edx\nmovsx    eax,word ptr es:[di+nlist_y]\nimul    dword ptr fs:[si+vlist_y]\nadd    ebp,eax\nadc    ecx,edx\nmovsx    eax,word ptr es:[di+nlist_z]\nimul    dword ptr fs:[si+vlist_z]\nadd    ebp,eax\nadc    ecx,edx\nrcl    ecx,1 ;if cx<0, carry=1=visible\ncmc  ;now carry=1 when invisible"
+  },
+  "city.light": {
+    "file": "VISU/ADRAW.ASM",
+    "text": "mov    ax,es:[di+nlist_x]\nimul    cs:newlight[0]\nmov    bp,ax\nmov    cx,dx\nmov    ax,es:[di+nlist_y]\nimul    cs:newlight[2]\nadd    bp,ax\nadc    cx,dx\nmov    ax,es:[di+nlist_z]\nimul    cs:newlight[4]\nadd    ax,bp\nadc    dx,cx\nmov    ax,dx\nsar    ax,2*unitshr-7-16\nadd    ax,128"
   }
 }

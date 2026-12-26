@@ -1,3 +1,4 @@
+import type { CityProbe } from '../parts/city';
 import type { ComanProbe } from '../parts/coman';
 import type { CubeProbe } from '../parts/cube';
 import type { DotsProbe } from '../parts/dots';
@@ -36,6 +37,7 @@ export interface Probe {
   glenz: GlenzProbe | null;
   coman: ComanProbe | null;
   jelly: JellyProbe | null;
+  city: CityProbe | null;
 }
 
 // The "Demo Interrupt Server" API (reference/SecondReality/DIS/DIS.H) that
@@ -60,6 +62,7 @@ export class Dis {
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
     plasma: null, cube: null, water: null, dots: null, glenz: null, coman: null, jelly: null,
+    city: null,
   };
 
   constructor(private readonly music: Music) {}

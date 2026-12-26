@@ -18,11 +18,14 @@ interface ChiptunePlayer {
 /** Sync data written by tools/convert-music.mjs. */
 export interface SyncTable {
   initialTempo: number;
+  /** Order in the original file that this song starts with. */
+  firstOrder: number;
   orders: number[];
   orderZplus: { order: number; pattern: number; zplus: number }[];
 }
 
 interface Song {
+  firstOrder: number;
   data: ArrayBuffer;
   /** [seconds, order, row] for every row, in playing order. */
   rows: [number, number, number][];
@@ -33,7 +36,10 @@ interface Song {
 export class Music {
   order = 0;
   row = 0;
+  private readonly songs = new Map<string, Song>();
+  /** The song that order and row refer to. The audio follows on seek(). */
   private song: Song | null = null;
+  private audible: Song | null = null;
   private seekTime = 0;
   /** Audio context time of the last seek. */
   private seekedAt = 0;
@@ -64,7 +70,7 @@ export class Music {
     return new Music(ctx, player);
   }
 
-  /** Loads a song, e.g. 'music1'. */
+  /** Loads a song, e.g. 'music1', and selects it if it is the first. */
   async load(name: string): Promise<void> {
     const base = `${import.meta.env.BASE_URL}music/${name}`;
     const get = async (url: string) => {
@@ -77,12 +83,35 @@ export class Music {
       get(`${base}.sync.json`).then((r) => r.json() as Promise<SyncTable>),
       get(`${base}.rows.json`).then((r) => r.json() as Promise<{ rows: Song['rows'] }>),
     ]);
-    this.song = {
+    const song: Song = {
       data,
+      firstOrder: sync.firstOrder,
       rows: timeline.rows,
       tickRate: sync.initialTempo * 0.4,
       zplusByOrder: new Map(sync.orderZplus.map((o) => [o.order, o.zplus])),
     };
+    this.songs.set(name, song);
+    this.song ??= song;
+  }
+
+  /** Changes to another loaded song. */
+  select(name: string): void {
+    const song = this.songs.get(name);
+    if (!song) throw new Error(`music: ${name} is not loaded`);
+    this.song = song;
+  }
+
+  /** Remembers the selected song and returns a function that puts it back. */
+  save(): () => void {
+    const { song } = this;
+    return () => {
+      this.song = song;
+    };
+  }
+
+  /** Whether the audio still plays another song than the selected one. */
+  get outdated(): boolean {
+    return this.audible !== this.song;
   }
 
   /** Player ticks per second. Neither song has tempo commands, so it is constant. */
@@ -104,20 +133,25 @@ export class Music {
     this.row = row;
   }
 
-  /** Starts the audio at a song time. */
+  /** Starts the audio of the selected song at a song time. */
   play(seconds: number): void {
-    if (!this.song) throw new Error('music: load() first');
-    this.player.play(this.song.data);
+    this.audible = null;
     this.seek(seconds);
   }
 
-  /** Moves the audio to the row nearest a song time (rows are 58 ms apart). */
+  /**
+   * Moves the audio to the row nearest a song time (rows are 58 ms apart), and
+   * to the selected song if that has changed.
+   */
   seek(seconds: number): void {
+    if (!this.song) throw new Error('music: load() first');
+    if (this.outdated) this.player.play(this.song.data);
+    this.audible = this.song;
     const [time, order, row] = this.rowAt(seconds + 0.029);
     this.seekTime = time;
     this.seekedAt = this.ctx.currentTime;
     this.offset = null;
-    this.player.setOrderRow(order, row);
+    this.player.setOrderRow(order - this.song.firstOrder, row);
   }
 
   /** The song time the audio has reached, or null if it has not started yet. */

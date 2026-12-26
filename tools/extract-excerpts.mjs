@@ -53,6 +53,11 @@ const spec = {
   'coman.color': ['COMAN/MAIN.C', ['_asm int 10h', 'for(a=0;a<256;a++)', 'palette[uc+0]=b/3;']],
   'jelly.scroll': ['JPLOGO/JP.C', ['linezoom(vram+y*80,row[y],184);', 'a=64; y=400*64;', 'dis_waitb();']],
   'jelly.lines': ['JPLOGO/JP.C', ['xsc=(400-', 'b=(long)(y-y1)', 'a&=~1;'], ['if(!halt)', 'y1+=y1a;', 'y2a-=a/8;']],
+  'city.path': ['VISU/C/U2E.C', ['case 0x30 : pflag', 'l=lsget(pflag);', 'r->z+=l;'], ['if(pflag&0x40)', 'for(b=0;b<9;b++)', 'r->m[b]+=lsget(2);']],
+  'city.scene': ['VISU/C/U2E.C', ['co[a].dist=1L;', 'for(a=0;a<ordernum;a++)', 'order[b+1]=c;'], ['// Draw', 'for(a=0;a<ordernum;a++)', 'vis_drawobject(o);']],
+  'city.project': ['VISU/ACALC.ASM', ['_calc_project PROC FAR', 'imul ds:_projmuly', 'add eax,ds:_projaddy'], ['mov es:[di+pvlist_y],ax ;store Y', 'mov eax,ds:_projmulx', 'add eax,ds:_projaddx']],
+  'city.sides': ['VISU/ADRAW.ASM', ['checkculling PROC NEAR', 'movsx eax,word ptr es:[di+nlist_x]', 'cmc']],
+  'city.light': ['VISU/ADRAW.ASM', ['normallight PROC NEAR', 'mov ax,es:[di+nlist_x]', 'add ax,128']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');

@@ -402,4 +402,40 @@ export const NOTES: Record<string, Note> = {
     cue: (row) => row === 4,
     views: [{ kind: 'jelly' }],
   },
+  'city.path': {
+    title: 'A flight played from a recording',
+    still: 420, // the white has to open first
+    line: 'Only the changes are stored.',
+    text: 'The flight was made in a 3D program and saved as changes: for every picture, how far each object and the camera moved and turned. Most changes fit in one byte, and what stands still takes none. The whole flight of 1,800 pictures is 77 KB. The graph shows the bytes read for each picture.',
+    music: 'A new song starts, the flight at order 19',
+    views: [{ kind: 'recording' }],
+  },
+  'city.scene': {
+    title: 'Painted from far to near',
+    line: 'Near things simply cover far ones.',
+    text: 'Nothing works out what hides what. The objects are sorted by distance and painted starting with the furthest, so nearer ones cover them. Inside an object the sides have an order too, worked out in advance for eight directions. The pictures show the painting a third at a time.',
+    music: 'No cues while it flies',
+    views: [{ kind: 'painting' }],
+  },
+  'city.project': {
+    title: 'Dividing by distance',
+    line: 'Twice as far away, half the size.',
+    text: 'Every corner is turned and moved to where it is as seen from the camera. Then its position across and up is divided by its distance, and that is its place on the screen. The map shows the same objects from above, with the camera at the bottom and what it sees between the lines.',
+    music: 'No cues while it flies',
+    views: [{ kind: 'above' }],
+  },
+  'city.sides': {
+    title: 'Half of it is never drawn',
+    line: 'Gray sides face away and are skipped.',
+    text: 'Every side has a direction stored with it. If that points away from the camera, the side is on the back of a building and is left out before any of its pixels are drawn. The test is three multiplications. Sides that cross the edge of the screen are cut off there first.',
+    music: 'No cues while it flies',
+    views: [{ kind: 'outlines' }],
+  },
+  'city.light': {
+    title: 'Light is one more direction',
+    line: 'Facing the light means brighter.',
+    text: 'The more a side faces the light, the higher its number in a row of up to 32 shades of its color. Flat sides get one shade. On the trees and the spaceship each corner has its own, and the filler blends between them, which makes a few flat pieces look round.',
+    music: 'Ends when the recording does',
+    views: [{ kind: 'shades' }, { kind: 'spectrum' }],
+  },
 };

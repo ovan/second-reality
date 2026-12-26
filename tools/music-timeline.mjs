@@ -3,13 +3,14 @@
 // function of time. That makes the demo repeatable: frame N always sees the
 // same order and row, which frame stepping and seeking rely on.
 //
-// Usage: node tools/music-timeline.mjs <in.s3m> <out.rows.json>
+// Usage: node tools/music-timeline.mjs <in.s3m> <out.rows.json> [<first order>]
+// The first order is added to the order numbers, for a song cut out of another.
 // Output: { "duration": seconds, "rows": [[seconds, order, row], ...] }
 
 import fs from 'node:fs';
 import libopenmpt from '../node_modules/chiptune3/libopenmpt.worklet.js';
 
-const [input, output] = process.argv.slice(2);
+const [input, output, firstOrder = '0'] = process.argv.slice(2);
 const RATE = 48000;
 const BLOCK = 48; // 1 ms resolution
 
@@ -31,7 +32,7 @@ for (;;) {
   const order = lib._openmpt_module_get_current_order(mod);
   const row = lib._openmpt_module_get_current_row(mod);
   const key = `${order}:${row}`;
-  if (key !== last) rows.push([Number((samples / RATE).toFixed(3)), order, row]);
+  if (key !== last) rows.push([Number((samples / RATE).toFixed(3)), order + Number(firstOrder), row]);
   last = key;
   samples += n;
 }

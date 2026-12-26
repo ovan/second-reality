@@ -1,4 +1,5 @@
 import type { Part } from './core/runner';
+import { city } from './parts/city';
 import { coman } from './parts/coman';
 import { cube } from './parts/cube';
 import { dots } from './parts/dots';
@@ -29,14 +30,18 @@ import { water } from './parts/water';
 //  - Water: waits for the marker before order 88.
 //  - Coman: waits for the marker before order 93.
 //  - Jelly: comes in 7 rows before the marker at order 97.
+//  - City: starts the second song when the jelly picture is done.
 interface TimelineEntry {
   id: string;
   part: Part;
   order: number;
   row: number;
+  /** The song it plays to, if not the first one. */
+  song?: string;
 }
 
-export const SONG = 'music1';
+/** The ending has the second half of MUSIC0. */
+export const SONGS = ['music1', 'ending'];
 export const TIMELINE: TimelineEntry[] = [
   { id: 'title', part: title, order: 0, row: 0 },
   { id: 'glenz', part: glenz, order: 2, row: 44 },
@@ -51,4 +56,5 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 'water', part: water, order: 88, row: 0 },
   { id: 'coman', part: coman, order: 92, row: 62 },
   { id: 'jelly', part: jelly, order: 96, row: 57 },
+  { id: 'city', part: city, order: 18, row: 0, song: 'ending' },
 ];
