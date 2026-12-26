@@ -1,4 +1,4 @@
-// The "copper" of the plasma program (reference/SecondReality/PLZPART/
+// The "copper" of the plasma and cube program (reference/SecondReality/PLZPART/
 // COPPER.ASM): routines a timer interrupt ran once per frame, named after the
 // Amiga chip that changes display settings while the screen is being drawn.
 // They move the plasma, fade the palette and drive the VGA's split screen, no
@@ -22,21 +22,24 @@ export class Copper {
   /** What l and k jump to after a drop. */
   next: number[] = [...this.l, ...this.k];
 
-  private scroll = 0;
+  /** Pel panning for the next frame. */
+  scroll = 0;
+  /** Colors to send on the next frame (cop_pal). */
+  palette: Uint8Array | null = null;
+
   private odd = false;
   private readonly fade = new Uint16Array(768);
-  private sendPalette = false;
 
   constructor(private readonly vga: Vga) {}
 
   /** One frame: what copper1 and copper2 did around the vertical retrace. */
   frame(): void {
     const { vga } = this;
-    const shown = { pan: vga.pan, split: vga.split };
+    const shown = { start: this.start, pan: vga.pan, split: vga.split };
     vga.start = this.start;
     vga.pan = this.scroll;
-    if (this.sendPalette) vga.setPalette(0, this.fade.map((c) => c >> 8));
-    this.sendPalette = false;
+    if (this.palette) vga.setPalette(0, this.palette);
+    this.palette = null;
     if (this.plasma) {
       this.pompota();
       this.moveplz();
@@ -80,8 +83,8 @@ export class Copper {
       this.drop = 0;
       return;
     }
-    this.sendPalette = true;
     if (this.drop === 65) {
+      this.sendFade();
       this.vga.split = 400;
       this.l = this.next.slice(0, 4);
       this.k = this.next.slice(4);
@@ -91,5 +94,10 @@ export class Copper {
     // @code plasma.palette
     for (let i = 0; i < 768; i++) this.fade[i] += this.fadeStep[i];
     // @end
+    this.sendFade();
+  }
+
+  private sendFade(): void {
+    this.palette = Uint8Array.from(this.fade, (c) => c >> 8);
   }
 }

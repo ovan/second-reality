@@ -102,7 +102,11 @@ try {
 } finally {
   chrome.kill();
   await new Promise((r) => (chrome.exitCode !== null || chrome.signalCode ? r() : chrome.once('exit', r)));
-  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); // the temporary profile made above
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); // made above
+  } catch (e) {
+    console.log(`could not remove ${profile}: ${e.code}`); // Chrome's helpers may still be writing
+  }
   await vite.close();
 }
 console.log(failures ? `${failures} failures` : 'layout ok');

@@ -37,10 +37,10 @@ export class Presenter {
     const n = SCREEN_WIDTH * h;
     for (let i = 0; i < n; i++) px[i] = this.lut[this.indices[i]];
     if (mix && vga.flicker) {
-      const { pan, split } = vga;
+      const { start, pan, split } = vga;
       Object.assign(vga, vga.flicker);
       vga.render(this.indices);
-      Object.assign(vga, { pan, split });
+      Object.assign(vga, { start, pan, split });
       for (let i = 0; i < n; i++) {
         const c = this.lut[this.indices[i]];
         px[i] = 0xff000000 | (((px[i] & 0xfefefe) >>> 1) + ((c & 0xfefefe) >>> 1));

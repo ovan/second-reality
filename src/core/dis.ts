@@ -1,3 +1,4 @@
+import type { CubeProbe } from '../parts/cube';
 import type { LensProbe, RotoProbe } from '../parts/lens';
 import type { PlasmaProbe } from '../parts/plasma';
 import type { Music } from './music';
@@ -16,6 +17,7 @@ export interface Probe {
   lens: LensProbe | null;
   roto: RotoProbe | null;
   plasma: PlasmaProbe | null;
+  cube: CubeProbe | null;
   /** The flat text, its three address tables, the one drawn last, and a column to follow. */
   forest: { text: Uint8Array; pos: Uint16Array[]; third: number; column: number } | null;
 }
@@ -31,16 +33,17 @@ export class Dis {
   private mframe = 0;
   exitRequested = false;
   /**
-   * True while seeking runs through frames nobody will see. A part may then
-   * skip drawing a frame if the next one replaces all of it.
+   * While seeking, how many more frames are run after this one before the frame
+   * that will be seen; otherwise 0. A part may skip drawing frames that leave
+   * no trace by then.
    */
-  replaying = false;
+  replaying = 0;
 
   // Not in the original: what the explanation panel follows.
   phase = '';
   readonly probe: Probe = {
     tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null, curtain: null, lens: null, roto: null,
-    plasma: null,
+    plasma: null, cube: null,
   };
 
   constructor(private readonly music: Music) {}

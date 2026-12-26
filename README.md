@@ -8,8 +8,8 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173, click or press Space to start
 
-Plays six consecutive parts: `tunnel`, `techno`, `panic`, `forest`, `lens`,
-`plasma`. The rest is planned in `PLAN.md`.
+Plays seven consecutive parts: `tunnel`, `techno`, `panic`, `forest`, `lens`,
+`plasma`, `cube`. The rest is planned in `PLAN.md`.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
 the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
@@ -34,7 +34,7 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `E` tog
   from the source between `// @code <id>` and `// @end`.
 - A frame depends only on its number (music position comes from a row table), so
   `Runner.seek()` can reach any frame by replaying the part. Parts whose frames
-  replace the whole screen skip drawing while `dis.replaying` is set.
+  leave no trace skip drawing while `dis.replaying` says more frames follow.
 - `tools/`: asset extraction from `reference/SecondReality` (`npm run assets`).
 - `tests/`: `npm test` replays the timeline and checks section cues, seeking and
   section jumps (`node tests/replay.mjs --update` accepts new cues);

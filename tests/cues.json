@@ -23,5 +23,9 @@
   "plasma.weave": "62:61",
   "plasma.drop": "63:56",
   "plasma.palette": "65:56",
-  "end": "68:1"
+  "cube.texture": "68:13",
+  "cube.scan": "70:8",
+  "cube.light": "72:4",
+  "cube.path": "74:0",
+  "end": "75:60"
 }

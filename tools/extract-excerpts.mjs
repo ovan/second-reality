@@ -32,6 +32,10 @@ const spec = {
   'plasma.weave': ['PLZPART/PLZ.C', ['if(curpal==5', 'asm mov ax, 0a02h', 'for(y=1;y<MAXY;y+=2)'], ['if(curpal==5', 'asm mov ax, 0502h', 'for(y=0;y<MAXY;y+=2)']],
   'plasma.drop': ['PLZPART/COPPER.ASM', ['PROC do_drop', 'mov bx, [cs:bx]', 'mov ah, bl'], ['LABEL dtau Word', 'dw ccc*ccc/4', 'dw ccc*ccc/4']],
   'plasma.palette': ['PLZPART/COPPER.ASM', ['@@lll:', 'mov ax, [ds:si+ccc*2]', 'adc [cs:di+ccc], ah']],
+  'cube.texture': ['PLZPART/PLZFILL.C', ['must-orans-viol', 'for(y=0;y<64;y++)', 'dist1[y][x]=sini[y*8]/3;']],
+  'cube.scan': ['PLZPART/PLZA.ASM', ['ALIGN 4', 'plz_y&ccc&:', 'mov [es:di+ccc*2-1], ax']],
+  'cube.light': ['PLZPART/VECT.C', ['skalaaritulo', 's=(ls_x*nx', 'lls[p]=light_src[p];']],
+  'cube.path': ['PLZPART/SPLINE.ASM', ['REPT 8', 'mov ax,ds:[si+3*2*8+ccc]', 'shld cx,bx,1']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');

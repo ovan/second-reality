@@ -1,6 +1,7 @@
 // The two code excerpts for a phase. Ours is cut out of the running source at
 // build time, between "// @code <id>" and "// @end", so it cannot go stale.
 
+import cubeSource from '../parts/cube/index.ts?raw';
 import forestSource from '../parts/forest/index.ts?raw';
 import lensSource from '../parts/lens/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
@@ -25,6 +26,7 @@ const OURS: Record<string, [string, string][]> = {
     ['src/parts/plasma/index.ts', plasmaSource],
     ['src/parts/plasma/copper.ts', copperSource],
   ],
+  cube: [['src/parts/cube/index.ts', cubeSource]],
   forest: [['src/parts/forest/index.ts', forestSource]],
 };
 

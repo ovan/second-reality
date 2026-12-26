@@ -1,7 +1,7 @@
 # Plan: the rest of the demo
 
-7 of 22 parts are done (dot tunnel, Techno, Panicfake, mountain scroller, lens
-and rotozoomer, plasma). Everything set to
+8 of 22 parts are done (dot tunnel, Techno, Panicfake, mountain scroller, lens
+and rotozoomer, plasma, plasma cube). Everything set to
 MUSIC1 comes first, then the intro and ending, which share a 3D engine and
 need a second song.
 

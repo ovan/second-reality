@@ -231,4 +231,35 @@ export const NOTES: Record<string, Note> = {
     cue: (row) => row === 56,
     views: [{ kind: 'sets' }],
   },
+  'cube.texture': {
+    title: 'The plasma on it is a still image',
+    still: 330, // it flies in from below first
+    line: 'Sliding its lines makes it flow.',
+    text: 'This plasma is not calculated like the last one. It is a small picture made once, and a table shifts each of its lines sideways by a sine wave. Every frame starts reading that table one step further along, so the wobble travels through the picture.',
+    music: 'Starts 13 rows after a marker',
+    cue: (row) => row === 13,
+    views: [{ kind: 'wobble' }],
+  },
+  'cube.scan': {
+    title: 'One line of a side, one of the picture',
+    line: 'Amber on the cube, amber in the picture.',
+    text: 'A side is filled one screen line at a time. The two ends of the line are followed along the edges, on screen and in the picture, and the steps between are even. Only every fourth pixel is looked up. Every other frame is drawn 2 pixels to the side, so your eye sees finer detail.',
+    music: 'No cues while it turns',
+    views: [{ kind: 'scan' }],
+  },
+  'cube.light': {
+    title: 'Light without touching a pixel',
+    line: 'Each pair of sides has its own colors.',
+    text: 'Opposite sides share a set of 64 colors, and you never see both at once. The angle between a side and the light gives one number, and that set of colors is multiplied by it. Shading the whole cube costs at most 192 palette entries a frame.',
+    music: 'No cues while it turns',
+    views: [{ kind: 'light' }],
+  },
+  'cube.path': {
+    title: 'A flight drawn from a few points',
+    line: 'Smooth curves past a few set points.',
+    text: 'The flight is a list of points, 64 frames apart, that give the position, the rotation and the light. In between, a table of weights blends the four nearest points into a smooth curve, called a spline. It passes near them, not through them. The dots are the points and amber is now.',
+    music: 'Ends 4 rows before a marker',
+    cue: (row) => row === 60,
+    views: [{ kind: 'flight' }],
+  },
 };

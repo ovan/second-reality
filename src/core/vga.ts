@@ -35,11 +35,11 @@ export class Vga {
    */
   split = NO_SPLIT;
   /**
-   * Not a VGA register. When a part changes pan and split every other frame to
+   * Not a VGA register. When a part changes these every other frame to
    * make the eye mix two pictures, this holds the other setting, so that the
    * presenter can do the mixing on screens that do not run at 70 Hz.
    */
-  flicker: { pan: number; split: number } | null = null;
+  flicker: { start: number; pan: number; split: number } | null = null;
   /** Sequencer map mask: which planes writes go to. */
   mapMask = 15;
 

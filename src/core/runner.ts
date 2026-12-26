@@ -100,10 +100,10 @@ export class Runner {
       if (this.frame > 0) this.runFrame(); // the part was entered during this frame
     }
     while (this.frame < frame && this.run) {
-      this.dis.replaying = this.frame + 1 < frame;
+      this.dis.replaying = frame - this.frame - 1;
       this.step();
     }
-    this.dis.replaying = false;
+    this.dis.replaying = 0;
     if (!this.run) this.seek(this.frame - 1);
   }
 

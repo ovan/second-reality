@@ -1,4 +1,5 @@
 import type { Part } from './core/runner';
+import { cube } from './parts/cube';
 import { forest } from './parts/forest';
 import { lensPart } from './parts/lens';
 import { panic } from './parts/panic';
@@ -14,6 +15,7 @@ import { tunnel } from './parts/tunnel';
 //  - Forest: the loader starts it at the marker before order 42.
 //  - Lens: starts when Forest has faded out, 4 rows before the next marker.
 //  - Plasma: waits for the marker before order 62.
+//  - Cube: starts 13 rows after the marker before order 68.
 interface TimelineEntry {
   id: string;
   part: Part;
@@ -29,4 +31,5 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 'forest', part: forest, order: 42, row: 0 },
   { id: 'lens', part: lensPart, order: 45, row: 60 },
   { id: 'plasma', part: plasma, order: 62, row: 0 },
+  { id: 'cube', part: cube, order: 68, row: 12 },
 ];

@@ -94,5 +94,21 @@
   "plasma.palette": {
     "file": "PLZPART/COPPER.ASM",
     "text": "mov    ax, [ds:si+ccc*2]\nadd    [cs:di+ccc+768], al\nadc    [cs:di+ccc], ah"
+  },
+  "cube.texture": {
+    "file": "PLZPART/PLZFILL.C",
+    "text": "for(y=0;y<64;y++) for(x=0;x<256;x++)\n    {\n    kuva1[y][x]=sini[(y*4+sini[x*2])&511]/4+32;\n    kuva2[y][x]=sini[(y*4+sini[x*2])&511]/4+32+64;\n    kuva3[y][x]=sini[(y*4+sini[x*2])&511]/4+32+128;\n    }\n\nfor(y=0;y<128;y++) for(x=0;x<256;x++)\n    dist1[y][x]=sini[y*8]/3;"
+  },
+  "cube.scan": {
+    "file": "PLZPART/PLZA.ASM",
+    "text": "plz_y&ccc&:\n\n    movzx    si, [fs:bx]\n    add    ecx, eax\n    mov    ah, [ds:bx+si]\n    adc    ebx, edx\n    adc    bh, 0\n\n    movzx    si, [fs:bx]\n    add    ecx, eax\n    mov    al, [ds:bx+si]\n    adc    ebx, edx\n    adc    bh, 0  ; immediate = y_hi\n\n    mov    [es:di+ccc*2-1], ax  ; output byte"
+  },
+  "cube.light": {
+    "file": "PLZPART/VECT.C",
+    "text": "s=(ls_x*nx+ls_y*ny+ls_z*nz)/250000+32;\nlight_src[p]=s;\nc=object.pg[a].color;\nif(lls[p]!=light_src[p])\n    {\n    shadepal(&fpal[c*64*3],&pal[c*64*3], light_src[p]);\n    lls[p]=light_src[p];"
+  },
+  "cube.path": {
+    "file": "PLZPART/SPLINE.ASM",
+    "text": "mov    ax,ds:[si+3*2*8+ccc]\nimul    cs:splinecoef[di]\nmov    bx,ax\nmov    cx,dx\nmov    ax,ds:[si+2*2*8+ccc]\nimul    cs:splinecoef[di+64*8]\nadd    bx,ax\nadc    cx,dx\nmov    ax,ds:[si+1*2*8+ccc]\nimul    cs:splinecoef[di+128*8]\nadd    bx,ax\nadc    cx,dx\nmov    ax,ds:[si+0*2*8+ccc]\nimul    cs:splinecoef[di+192*8]\nadd    bx,ax\nadc    cx,dx\nshld    cx,bx,1"
   }
 }

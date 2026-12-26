@@ -4,6 +4,7 @@
 
 import type { Dis } from '../core/dis';
 import type { Vga } from '../core/vga';
+import { getSpline, type CubeProbe } from '../parts/cube';
 import { drawLens } from '../parts/lens';
 import { COLUMNS, LINES, plasmaWaves, type PlasmaProbe } from '../parts/plasma';
 
@@ -26,7 +27,11 @@ export type ViewSpec =
   | { kind: 'waves' }
   | { kind: 'weave' }
   | { kind: 'split' }
-  | { kind: 'sets' };
+  | { kind: 'sets' }
+  | { kind: 'wobble' }
+  | { kind: 'scan' }
+  | { kind: 'light' }
+  | { kind: 'flight' };
 
 export interface View {
   el: HTMLElement;
@@ -656,6 +661,132 @@ function setsView(): View {
   };
 }
 
+/** The cube's texture, as stored or with its lines shifted as they are now. */
+function drawTexture(fig: Figure, vga: Vga, p: CubeProbe, set: number, shifted: boolean): void {
+  const lut = dacPixels(vga);
+  for (let y = 0; y < 64; y++) {
+    const shift = shifted ? p.shifts[y + p.slide] : 0;
+    for (let x = 0; x < 256; x++) {
+      // The addition may carry into the next line, just like the address does.
+      fig.px[y * 256 + x] = lut[p.textures[set][y * 256 + x + shift]] || BLACK_PX;
+    }
+  }
+  fig.flush();
+}
+
+function wobbleView(): View {
+  const stored = new Figure('The picture as stored', 256, 64, '3 / 1');
+  const shifted = new Figure('With every line shifted, as used now', 256, 64, '3 / 1');
+  const el = element('div', 'fig-stack');
+  el.append(stored.el, shifted.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.cube;
+      if (!p) return;
+      drawTexture(stored, vga, p, 0, false);
+      drawTexture(shifted, vga, p, 0, true);
+    },
+  };
+}
+
+/** One filled line, on the screen and in the texture. */
+function scanView(): View {
+  const H = 134;
+  const onScreen = new Figure('One line of the first side on screen', 320, H);
+  const inTexture = new Figure('The same line in the picture', 256, 64, '3 / 1');
+  const el = element('div', 'fig-stack');
+  el.append(onScreen.el, inTexture.el);
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.cube;
+      if (!p) return;
+      // The page drawn in this frame; it is shown in the next one.
+      const lut = dacPixels(vga);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < 320; x++) {
+          const a = p.page + y * vga.rowBytes + ((x + 160) >> 2);
+          onScreen.px[y * 320 + x] = dim(lut[vga.planes[x & 3][a]]);
+        }
+      }
+      onScreen.flush();
+      const l = p.line;
+      drawTexture(inTexture, vga, p, l?.color ?? 0, false);
+      if (!l) return;
+      strokeRows(onScreen.ctx, [[[l.left - 160, l.y], [l.right - 160, l.y]]], 3, AMBER);
+      strokeRows(inTexture.ctx, [[l.from, l.to]], 3, AMBER);
+    },
+  };
+}
+
+/** The three color sets as lit now, with the brightness as a bar. */
+function lightView(): View {
+  const figs = ['blue', 'red', 'violet'].map(() => new Figure('', 256, 24, '256 / 24'));
+  const el = element('div', 'fig-stack');
+  el.append(...figs.map((f) => f.el));
+  return {
+    el,
+    update(vga, dis) {
+      const p = dis.probe.cube;
+      if (!p) return;
+      const lut = dacPixels(vga);
+      figs.forEach((fig, set) => {
+        fig.label = `Color set ${set + 1}: light ${p.light[set]} of 64`;
+        for (let i = 0; i < fig.px.length; i++) {
+          const x = i & 255;
+          const bar = i >= 18 * 256;
+          fig.px[i] = bar ? (x < p.light[set] * 4 ? AMBER_PX : BLACK_PX) : lut[set * 64 + (x >> 2)];
+        }
+        fig.flush();
+      });
+    },
+  };
+}
+
+/** The flight's curves over time, through their control points. */
+function flightView(): View {
+  const [W, H] = [480, 110];
+  const curves = [
+    { label: 'Distance', channel: 2, min: 250, max: 550 },
+    { label: 'Rotation, sideways', channel: 4, min: -50, max: 850 },
+    { label: 'Rotation, up and down', channel: 3, min: -50, max: 850 },
+  ].map((c) => ({ ...c, fig: new Figure(c.label, W, H, `${W} / ${H}`) }));
+  const el = element('div', 'fig-stack');
+  el.append(...curves.map((c) => c.fig.el));
+  const SPAN = 12 * 256; // control points across the figure
+  return {
+    el,
+    update(_vga, dis) {
+      const p = dis.probe.cube;
+      if (!p) return;
+      const from = Math.max(0, p.position - SPAN / 2);
+      const xOf = (position: number) => ((position - from) / SPAN) * W;
+      for (const { fig, channel, min, max } of curves) {
+        const { ctx } = fig;
+        const yOf = (v: number) => H - ((v - min) / (max - min)) * H;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+        const at = Array.from({ length: W / 4 + 1 }, (_, i): Point => {
+          const position = from + Math.floor((i * 4 * SPAN) / W);
+          return [i * 4, yOf(getSpline(p.path, p.spline, position)[channel])];
+        });
+        strokeRows(ctx, at.slice(1).map((b, i): [Point, Point] => [at[i], b]), 2, '#9b968c');
+        ctx.fillStyle = '#ece9e3';
+        // At a whole position the second of its four points weighs the most.
+        for (let k = Math.ceil(from / 256); k * 256 <= from + SPAN; k++) {
+          ctx.fillRect(xOf(k * 256) - 3, yOf(p.path[(k + 1) * 8 + channel]) - 3, 6, 6);
+        }
+        const now = getSpline(p.path, p.spline, p.position)[channel];
+        ctx.fillStyle = AMBER;
+        ctx.beginPath();
+        ctx.arc(xOf(p.position), yOf(now), 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -676,5 +807,9 @@ export function createView(spec: ViewSpec): View {
     case 'weave': return weaveView();
     case 'split': return splitView();
     case 'sets': return setsView();
+    case 'wobble': return wobbleView();
+    case 'scan': return scanView();
+    case 'light': return lightView();
+    case 'flight': return flightView();
   }
 }
