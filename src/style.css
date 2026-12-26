@@ -22,6 +22,11 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 #space-label { display: inline-block; min-width: 2.9em; }
 #keys.ended .arrows { visibility: hidden; }
 
+/* Full screen: only the demo. The legend shows for a moment after any input. */
+.watching #keys { opacity: 0; transition: opacity 0.4s; }
+.watching:is(.active, .paused) #keys { opacity: 1; }
+.watching:not(.active, .paused) { cursor: none; }
+
 #panel {
   flex: 0 0 clamp(340px, 38vw, 620px); height: 100%; overflow-y: auto; background: var(--bg);
   padding: clamp(20px, 3vh, 40px) clamp(20px, 2.2vw, 40px); display: flex; flex-direction: column; gap: 14px;

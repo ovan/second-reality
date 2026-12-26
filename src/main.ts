@@ -44,6 +44,7 @@ let player: { ctx: AudioContext; music: Music; dis: Dis; runner: Runner } | null
 function updateKeys(): void {
   spaceLabel.textContent = state === 'ended' ? 'replay' : paused ? 'play' : 'pause';
   keys.classList.toggle('ended', state === 'ended');
+  document.body.classList.toggle('paused', paused || state === 'ended');
 }
 
 /** Opens or closes the detailed explanation, animated where supported. */
@@ -74,8 +75,43 @@ function setPaused(value: boolean): void {
   }
 }
 
+// F shows only the demo, filling the screen. Explanations stay hidden there,
+// also when paused, and come back afterwards if they were on before.
+let watching = false;
+let panelBefore = true;
+
+function setWatching(on: boolean): void {
+  if (on === watching) return;
+  watching = on;
+  if (on) panelBefore = panel.visible;
+  panel.toggle(on ? false : panelBefore);
+  document.body.classList.toggle('watching', on);
+  document.getElementById('watch-label')!.textContent = on ? 'exit' : 'full screen';
+  if (on) {
+    showKeys();
+    // If the browser refuses, the demo still fills the window.
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else if (document.fullscreenElement) {
+    void document.exitFullscreen();
+  }
+}
+
+// Esc and the browser's own controls leave full screen without a key event.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) setWatching(false);
+});
+
+let hideKeys = 0;
+function showKeys(): void {
+  document.body.classList.add('active');
+  clearTimeout(hideKeys);
+  hideKeys = window.setTimeout(() => document.body.classList.remove('active'), 2500);
+}
+addEventListener('pointermove', showKeys);
+
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  showKeys();
   if (e.code === 'Space') {
     e.preventDefault(); // no page scroll, no button activation
     if (e.repeat) return;
@@ -92,6 +128,8 @@ addEventListener('keydown', (e) => {
     player?.runner.skipPart();
   } else if (e.key === 'd' || e.key === 'D') {
     hud.classList.toggle('hidden');
+  } else if ((e.key === 'f' || e.key === 'F') && !e.repeat) {
+    setWatching(!watching);
   } else if (e.key === 'e' || e.key === 'E') {
     panel.toggle();
   }

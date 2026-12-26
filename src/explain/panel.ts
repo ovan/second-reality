@@ -50,8 +50,8 @@ export class Panel {
     return !this.el.classList.contains('hidden');
   }
 
-  toggle(): void {
-    this.el.classList.toggle('hidden');
+  toggle(visible = !this.visible): void {
+    this.el.classList.toggle('hidden', !visible);
   }
 
   setDetailed(on: boolean): void {
