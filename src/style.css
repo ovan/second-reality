@@ -33,12 +33,12 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 #mode label:is(:hover, :has(:checked)) b { color: var(--ink); }
 #mode span { grid-column: 2; }
 .more { display: flex; flex-wrap: wrap; gap: 8px 36px; margin-top: calc(-1 * clamp(12px, 4vh, 48px)); }
-.more > * { display: flex; align-items: center; padding: 4px 0; line-height: 24px; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: none; cursor: pointer; }
-.more #licenses { margin-left: auto; font-size: 14px; }
+.more :is(button, a) { display: flex; align-items: center; padding: 4px 0; line-height: 24px; border: 0; background: none; color: var(--dim); font: inherit; text-decoration: none; cursor: pointer; }
+.more .about { display: flex; gap: 24px; margin-left: auto; font-size: 14px; }
 .more b { margin-right: 6px; font-weight: 500; }
-.more > :hover { color: var(--ink); }
+.more :is(button, a):hover { color: var(--ink); }
 #landing :is(button, a, input):focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
-@media (max-width: 640px) { .launch { grid-template-columns: 1fr; } .more #licenses { margin-left: 0; } }
+@media (max-width: 640px) { .launch { grid-template-columns: 1fr; } .more .about { margin-left: 0; } }
 
 #chapters {
   box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; overflow-y: auto;
