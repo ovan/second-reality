@@ -13,7 +13,9 @@ export type ViewSpec =
   | { kind: 'memory'; title: string; stride: number; rows: number; aspect: string }
   | { kind: 'pages'; stride: number; size: number; count: number }
   | { kind: 'queue' }
-  | { kind: 'track' };
+  | { kind: 'track' }
+  | { kind: 'bend' }
+  | { kind: 'thirds' };
 
 export interface View {
   el: HTMLElement;
@@ -302,6 +304,89 @@ function trackView(): View {
   };
 }
 
+/** The flat scroll text, and where one of its columns ends up on screen. */
+function bendView(): View {
+  const W = 237;
+  const H = 31;
+  const flat = new Figure('The text in memory, 237x31 pixels', W, H, `${W} / ${H}`);
+  const bent = new Figure('Where the amber column lands on screen', 320, 200);
+  const el = element('div', 'fig-stack');
+  el.append(flat.el, bent.el);
+  return {
+    el,
+    update(vga, dis) {
+      const f = dis.probe.forest;
+      if (!f) return;
+      const followed = (x: number) => Math.abs(x - f.column) <= 1; // 3 wide, to be visible
+      for (let i = 0; i < W * H; i++) {
+        const v = f.text[i] ? 90 + (f.text[i] - 128) * 20 : 0;
+        flat.px[i] = followed(i % W) ? AMBER_PX : 0xff000000 | (v * 0x10101);
+      }
+      flat.flush();
+      const lut = dacPixels(vga);
+      for (let i = 0; i < 64000; i++) bent.px[i] = 0xff000000 | ((lut[vga.linear[i]] >> 1) & 0x7f7f7f);
+      for (const table of f.pos) {
+        let p = 0;
+        for (let i = 0; i < W * H; i++) {
+          const count = table[p++];
+          if (followed(i % W)) for (let k = 0; k < count; k++) bent.px[table[p + k]] = AMBER_PX;
+          p += count;
+        }
+      }
+      bent.flush();
+    },
+  };
+}
+
+/** A magnified piece of the hill for each of the three address tables. */
+function thirdsView(): View {
+  const [X, Y, ZOOM] = [100, 110, 5];
+  const [W, H] = [64, 40];
+  const figs = [1, 2, 3].map((n) => new Figure(`Set ${n}`, W * ZOOM, H * ZOOM));
+  const whole = new Figure('All three on screen, magnified 5 times', W * ZOOM, H * ZOOM);
+  const el = element('div', 'fig-stack');
+  el.append(row(...figs), whole.el);
+  let masks: Uint8Array[] | null = null;
+  let third = -1;
+  let since = 0;
+  const draw = (fig: Figure, color: (address: number) => number) => {
+    for (let y = 0; y < H * ZOOM; y++) {
+      for (let x = 0; x < W * ZOOM; x++) {
+        const address = (Y + Math.floor(y / ZOOM)) * 320 + X + Math.floor(x / ZOOM);
+        fig.px[y * W * ZOOM + x] = color(address);
+      }
+    }
+    fig.flush();
+  };
+  return {
+    el,
+    update(vga, dis) {
+      const f = dis.probe.forest;
+      if (!f) return;
+      masks ??= f.pos.map((table) => {
+        const mask = new Uint8Array(64000);
+        for (let p = 0; p < table.length; p += table[p] + 1) {
+          for (let k = 1; k <= table[p]; k++) mask[table[p + k]] = 1;
+        }
+        return mask;
+      });
+      // The sets change every frame: outlining the current one would flicker
+      // while playing, so it is only done once it stays put.
+      if (f.third !== third) {
+        third = f.third;
+        since = performance.now();
+      }
+      const still = performance.now() - since > 100;
+      const lut = dacPixels(vga);
+      figs.forEach((fig, i) => {
+        fig.active = still && i === third;
+        draw(fig, (a) => (masks![i][a] ? lut[vga.linear[a]] : BLACK_PX));
+      });
+      draw(whole, (a) => lut[vga.linear[a]]);
+    },
+  };
+}
+
 export function createView(spec: ViewSpec): View {
   switch (spec.kind) {
     case 'layers': return layersView(spec.layers);
@@ -312,5 +397,7 @@ export function createView(spec: ViewSpec): View {
     case 'pages': return pagesView(spec.stride, spec.size, spec.count);
     case 'queue': return queueView();
     case 'track': return trackView();
+    case 'bend': return bendView();
+    case 'thirds': return thirdsView();
   }
 }

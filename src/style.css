@@ -44,7 +44,7 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
   outline: 1px solid var(--line); font: 12.5px/1.5 ui-monospace, Menlo, monospace; tab-size: 4; white-space: pre-wrap;
 }
 
-.figures { display: flex; flex-direction: column; gap: 16px; }
+.figures, .fig-stack { display: flex; flex-direction: column; gap: 16px; }
 .fig-row { display: flex; gap: 10px; }
 .fig-row > .fig { flex: 1 1 0; min-width: 0; }
 .fig-row.grid { display: grid; grid-template-columns: 1fr 1fr; }
@@ -79,7 +79,7 @@ body { display: flex; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 
 @media (max-height: 800px) and (min-width: 801px) {
   #panel { gap: 10px; padding-block: 16px; }
-  .figures { gap: 10px; }
+  .figures, .fig-stack { gap: 10px; }
   .fig.tall { max-width: 41vh; }
 }
 

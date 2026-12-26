@@ -19,6 +19,9 @@ const spec = {
   'techno.bars3': ['TECHNO/KOE.C', ['int doit3(int count)', 'if(count<333)', 'if(xpos==0) break;'], ['rot2+=17;', 'a=xpos/8;', '_asm out dx,ax']],
   'techno.troll': ['TECHNO/KOE.C', ['count=300;', 'while(', 'count-=dis_waitb();']],
   'panic.collapse': ['PANIC/SHUTDOWN.C', ['ax, 0a013h', 'for(a=32;', '(b-a/2)*320),80);']],
+  'forest.scroll': ['FOREST/ROUTINES.ASM', ['mov gs,dx', '@a: lodsw', 'jnz @a']],
+  'forest.tint': ['FOREST/READ2.PAS', ['close(f);', 'for x := 0 to sizeof(fbuf)', 'for x := 0 to sizeof(fbuf)'], ['move(pal,fpal,768);', 'fillchar(fpal,32*3', 'fillchar(fpal[128*3]']],
+  'forest.thirds': ['FOREST/READ2.PAS', ['call putrouts', '2:begin', 'if scp < 639'], ['{ Loppu looppi }', 'scr(sss);', 'if sss = 2']],
 };
 
 const squash = (s) => s.replace(/\s+/g, ' ');
@@ -33,7 +36,7 @@ for (const [id, [file, ...segments]] of Object.entries(spec)) {
   const cut = segments.map(([after, first, last]) => {
     const a = find(first, find(after, 0) + 1);
     const b = find(last, a);
-    const block = lines.slice(a, b + 1).map((l) => l.replace(/\t/g, '    ').trimEnd());
+    const block = lines.slice(a, b + 1).map((l) => l.replace(/\t/g, '    ').replace(/ {3,};/, '  ;').trimEnd());
     const indent = Math.min(...block.filter(Boolean).map((l) => l.match(/^ */)[0].length));
     return block.map((l) => l.slice(indent)).join('\n');
   });

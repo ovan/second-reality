@@ -121,4 +121,30 @@ export const NOTES: Record<string, Note> = {
     music: 'Holds until the next marker',
     views: [{ kind: 'memory', title: 'Video memory, visible part outlined', stride: 160, rows: 400, aspect: '8 / 3' }],
   },
+  'forest.scroll': {
+    title: 'Another way to scroll',
+    still: 200, // the hill is black for the first second
+    line: 'Follow the amber column down the hill.',
+    text: 'The text scrolls in a small flat image. A table made beforehand with a ray tracer lists the screen pixels that each text pixel lands on, so bending it over the hill is only copying. Pixels behind the leaves are not in the table, which is why the text passes behind them.',
+    music: 'Starts at a marker',
+    views: [{ kind: 'bend' }],
+  },
+  'forest.tint': {
+    title: 'See-through letters by adding 128',
+    line: 'The hill shows through the text.',
+    text: 'A letter pixel is the hill color number plus 128 and a little more for the bevel. The palette holds a second, violet copy of the hill colors 128 places up, so the hill still shows through. It also lets the hill and text fade in after the leaves: only their colors start out black.',
+    music: 'No cues while it scrolls',
+    views: [
+      { kind: 'palette', title: 'Hill colors', entries: [2, 6, 10, 14, 18, 22, 26, 30] },
+      { kind: 'palette', title: 'The same colors plus 128', entries: [130, 134, 138, 142, 146, 150, 154, 158] },
+    ],
+  },
+  'forest.thirds': {
+    title: 'A third of the text at a time',
+    line: 'Three sets of stripes take turns.',
+    text: 'Drawing all 15,592 text pixels every frame would be a lot of work for a 1993 PC, so they are split into three sets of stripes and each frame draws one. The text moves one column after the third set, about 23 times a second. Step through frames to see the sets take turns.',
+    music: 'Fades out 11 rows before a marker',
+    cue: (row) => row === 53,
+    views: [{ kind: 'thirds' }],
+  },
 };

@@ -9,6 +9,8 @@ export interface Probe {
   /** Plane holding this frame's image, and the age step between planes. */
   newestPlane: number;
   echoFrames: number;
+  /** The flat text, its three address tables, the one drawn last, and a column to follow. */
+  forest: { text: Uint8Array; pos: Uint16Array[]; third: number; column: number } | null;
 }
 
 // The "Demo Interrupt Server" API (reference/SecondReality/DIS/DIS.H) that
@@ -24,7 +26,7 @@ export class Dis {
 
   // Not in the original: what the explanation panel follows.
   phase = '';
-  readonly probe: Probe = { tunnel: null, edges: null, newestPlane: 0, echoFrames: 8 };
+  readonly probe: Probe = { tunnel: null, edges: null, newestPlane: 0, echoFrames: 8, forest: null };
 
   constructor(private readonly music: Music) {}
 

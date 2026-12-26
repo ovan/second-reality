@@ -8,7 +8,8 @@ close to the original code (released into the public domain in 2013).
     npm install
     npm run dev          # http://localhost:5173, click or press Space to start
 
-Plays three consecutive parts: `tunnel`, `techno`, `panic`.
+Plays four consecutive parts: `tunnel`, `techno`, `panic`, `forest`. The rest
+is planned in `PLAN.md`.
 
 URL options: `?part=techno` (start from that part), `?order=18&row=56` (where
 the music starts), `?explain=0` (demo only), `?debug` (shows the overlay).
@@ -25,7 +26,7 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `E` tog
 - `src/core/music.ts`: libopenmpt (chiptune3) in an AudioWorklet.
 - `src/parts/<name>/`: one folder per part. Parts share the VGA, so one can
   pick up the picture the previous one left (Panic does). The order and music
-  cues are in `TIMELINE` in `src/main.ts`.
+  cues are in `src/timeline.ts`.
 - `src/explain/`: the right side of the split screen. Parts call `dis.mark(id)`
   when a phase starts; `notes.ts` has the text and picks live views for it, and
   `views.ts` draws them from the VGA state. While playing, a note is one line;
@@ -34,6 +35,9 @@ scrub), `↑` and `↓` jump to the next and previous explained section, `E` tog
 - A frame depends only on its number (music position comes from a row table), so
   `Runner.seek()` can reach any frame by replaying the part.
 - `tools/`: asset extraction from `reference/SecondReality` (`npm run assets`).
+- `tests/`: `npm test` replays the timeline and checks section cues, seeking and
+  section jumps (`node tests/replay.mjs --update` accepts new cues);
+  `npm run test:layout` checks the panel in headless Chrome.
 
 ## Notes
 

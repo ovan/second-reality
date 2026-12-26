@@ -1,6 +1,7 @@
 // The two code excerpts for a phase. Ours is cut out of the running source at
 // build time, between "// @code <id>" and "// @end", so it cannot go stale.
 
+import forestSource from '../parts/forest/index.ts?raw';
 import panicSource from '../parts/panic/index.ts?raw';
 import technoSource from '../parts/techno/index.ts?raw';
 import tunnelSource from '../parts/tunnel/index.ts?raw';
@@ -15,6 +16,7 @@ const OURS: Record<string, [string, string]> = {
   tunnel: ['src/parts/tunnel/index.ts', tunnelSource],
   techno: ['src/parts/techno/index.ts', technoSource],
   panic: ['src/parts/panic/index.ts', panicSource],
+  forest: ['src/parts/forest/index.ts', forestSource],
 };
 
 export function originalCode(phase: string): Excerpt | null {
@@ -31,7 +33,7 @@ export function ourCode(phase: string): Excerpt | null {
     if (mark) {
       if (block) blocks.push(dedent(block));
       block = mark[1] === 'code' && mark[2] === phase ? [] : null;
-    } else if (block && !/dis\.(probe|mark)|trackZ/.test(line)) {
+    } else if (block && !/dis\.mark|probe\.|trackZ/.test(line)) {
       block.push(line); // bookkeeping for the explanation views is left out
     }
   }

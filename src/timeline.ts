@@ -1,0 +1,26 @@
+import type { Part } from './core/runner';
+import { forest } from './parts/forest';
+import { panic } from './parts/panic';
+import { techno } from './parts/techno';
+import { tunnel } from './parts/tunnel';
+
+// The parts in demo order, with the MUSIC1 position each one starts from when
+// it is the first to play. In sequence they start when the previous part ends.
+//  - Tunnel: Glenz ends 15 rows before the "+++" marker at order 14.
+//  - Techno: waits for the marker at order 19 (musplus -4, order 18 row 60).
+//  - Panic: Techno holds its last picture until just before order 38.
+//  - Forest: the loader starts it at the marker before order 42.
+interface TimelineEntry {
+  id: string;
+  part: Part;
+  order: number;
+  row: number;
+}
+
+export const SONG = 'music1';
+export const TIMELINE: TimelineEntry[] = [
+  { id: 'tunnel', part: tunnel, order: 13, row: 49 },
+  { id: 'techno', part: techno, order: 18, row: 56 },
+  { id: 'panic', part: panic, order: 37, row: 56 },
+  { id: 'forest', part: forest, order: 42, row: 0 },
+];

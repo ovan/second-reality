@@ -2,34 +2,14 @@ import './style.css';
 import { Dis } from './core/dis';
 import { Music } from './core/music';
 import { Presenter } from './core/presenter';
-import { Runner, type Part } from './core/runner';
+import { Runner } from './core/runner';
 import { Vga } from './core/vga';
 import { NOTES } from './explain/notes';
 import { Panel } from './explain/panel';
-import { panic } from './parts/panic';
-import { techno } from './parts/techno';
-import { tunnel } from './parts/tunnel';
+import { SONG, TIMELINE } from './timeline';
 
-// The parts in demo order, with the MUSIC1 position each one starts from when
-// it is the first to play. In sequence they start when the previous part ends.
-//  - Tunnel: Glenz ends 15 rows before the "+++" marker at order 14.
-//  - Techno: waits for the marker at order 19 (musplus -4, order 18 row 60).
-//  - Panic: Techno holds its last picture until just before order 38.
-interface TimelineEntry {
-  id: string;
-  part: Part;
-  order: number;
-  row: number;
-}
-
-const SONG = 'music1';
 /** How far into a section a paused jump lands: 1.5 s, less than any section lasts. */
 const DEFAULT_STILL = 105;
-const TIMELINE: TimelineEntry[] = [
-  { id: 'tunnel', part: tunnel, order: 13, row: 49 },
-  { id: 'techno', part: techno, order: 18, row: 56 },
-  { id: 'panic', part: panic, order: 37, row: 56 },
-];
 
 const params = new URLSearchParams(location.search);
 const first = Math.max(0, TIMELINE.findIndex((e) => e.id === params.get('part')));

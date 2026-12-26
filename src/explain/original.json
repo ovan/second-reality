@@ -42,5 +42,17 @@
   "panic.collapse": {
     "file": "PANIC/SHUTDOWN.C",
     "text": "for(a=32;a>2;a=a*5/6)\n    {\n    dis_waitb();\n    tw_setpalette(fadepals[63-a]);\n    for(b=a/2;b<=a;b++)\n        {\n        copyline(MK_FP(0x0a000,0),MK_FP(0x0a000,200*160-(b*320)),80);\n        copyline(MK_FP(0x0a000,0),MK_FP(0x0a000,200*160+(b*320)),80);\n        }\n    for(b=0;b<a;b++)\n        copyline(MK_FP(0x0a000,80+(400*b/a)*160),MK_FP(0x0a000,200*160+(b-a/2)*320),80);"
+  },
+  "forest.scroll": {
+    "file": "FOREST/ROUTINES.ASM",
+    "text": "@a:       lodsw  ; get byte count\n          or     ax,ax  ; if 0 then hidden pixel\n          je     @ei  ; next pixel\n          mov    cx,ax  ; set loop value\n@c:       lodsw  ; get destination address\n          mov    di,ax\n          mov    al,byte ptr gs:[di]  ; get bground pixel\n          add    al,byte ptr fs:[bx]  ; add font value to pixel\n          mov    byte ptr es:[di],al  ; store pixel to screen\n          loop   @c\n@ei:\n          inc    bx\n          dec    dx\n          jnz    @a"
+  },
+  "forest.tint": {
+    "file": "FOREST/READ2.PAS",
+    "text": "for x := 0 to sizeof(fbuf) do if fbuf[x] > 0 then inc(fbuf[x],128);\n\nfillchar(fpal,32*3,#0);\nfillchar(fpal[128*3],32*3,#0);"
+  },
+  "forest.thirds": {
+    "file": "FOREST/READ2.PAS",
+    "text": "2:begin\n   asm\n    mov   dx,seg hback\n    mov   ax,seg posi3\n    mov   si,offset posi3\n    mov   cx,seg font\n    mov   bx,offset font\n    call  putrouts\n   end;\n   move(font[1],font[0],237*31);\n   for ff := 0 to 30 do font[ff*237+236] := fbuf[ff*640+scp];\n   if scp < 639 then inc(scp);\n\nscr(sss);\nif sss = 2 then sss := 0 else inc(sss);"
   }
 }

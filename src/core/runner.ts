@@ -68,6 +68,7 @@ export class Runner {
     this.checkpoints = [];
     this.skips.clear();
     this.sections = [];
+    this.dis.phase = '';
     this.music.setTime(startTime);
     parts[0]?.prepare?.(this.vga);
     this.enter(0);
@@ -127,7 +128,7 @@ export class Runner {
   private runFrame(): void {
     while (this.run?.next(1).done) this.enter(this.index + 1);
     const { phase } = this.dis;
-    if (this.run && phase !== this.sections.at(-1)?.phase) this.sections.push({ frame: this.frame, phase });
+    if (this.run && phase && phase !== this.sections.at(-1)?.phase) this.sections.push({ frame: this.frame, phase });
   }
 
   private enter(index: number): void {
