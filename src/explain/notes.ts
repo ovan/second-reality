@@ -31,7 +31,7 @@ export const NOTES: Record<string, Note> = {
     title: 'Letters that start out invisible',
     still: 1250, // the first title is fully faded in
     line: 'The text is there before you see it.',
-    text: 'A pixel has eight bits here: six for the picture and two for the text, three shades of soft edges. The titles are drawn while the text shades have the same colors as the picture behind them, so nothing shows. Then only the palette changes, and the letters fade in and out.',
+    text: 'A pixel has eight bits here: six for the picture and two for the text, three shades of soft edges. The landscape is in memory from the start, but its 64 colors are all black. The titles are drawn while their shades are black too, so nothing shows. Then only the palette changes: the letters fade in and out, and later the landscape does.',
     music: 'Titles just after orders 2 and 3, and at order 3, row 48',
     cue: (row) => row === 1 || row === 48,
     views: [{ kind: 'textbits' }],

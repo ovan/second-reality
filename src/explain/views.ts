@@ -2,6 +2,7 @@
 // objects the demo runs on, so they always show the current frame. Amber
 // always means "this one, now": the newest, visible or tracked thing.
 
+import { horizonPalette } from '../parts/alku';
 import type { Dis } from '../core/dis';
 import type { Vga } from '../core/vga';
 import { getSpline, type CubeProbe } from '../parts/cube';
@@ -1210,14 +1211,23 @@ function titleScreen(vga: Vga): Uint8Array {
   return out;
 }
 
-/** The two parts of every pixel of the opening titles. */
+/**
+ * The two parts of every pixel of the opening titles. The picture is in memory
+ * long before it fades in, so it is drawn in the colors it will have.
+ */
 function textBitsView(): View {
-  const picture = new Figure('Bits 0 to 5: the picture', 320, 400);
+  const picture = new Figure('', 320, 400);
   const text = new Figure('Bits 6 and 7: the text', 320, 400);
   return {
     el: row(picture, text),
     update(vga) {
-      const lut = dacPixels(vga);
+      const colors = horizonPalette();
+      const lut = Array.from({ length: 64 }, (_, c) => {
+        const [r, g, b] = colors.subarray(c * 3, c * 3 + 3);
+        return 0xff000000 | (b << 18) | (g << 10) | (r << 2);
+      });
+      const hidden = vga.dac.subarray(0, 64 * 3).every((v) => v === 0);
+      picture.label = hidden ? 'Bits 0 to 5: still black' : 'Bits 0 to 5: the picture';
       titleScreen(vga).forEach((c, i) => {
         picture.px[i] = lut[c & 63];
         text.px[i] = gray((c >> 6) * 85);

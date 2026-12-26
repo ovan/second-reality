@@ -285,10 +285,13 @@ export const alku: Part = {
   },
 };
 
+/** The 64 colors the horizon has once it is faded in, 6-bit rgb. */
+export const horizonPalette = (): Uint8Array => data!.horizon.subarray(0, 64 * 3);
+
 /** The right half of the horizon, where the scrolling ends. */
 export function horizonEnd(): { palette: Uint8Array; pixels: Uint8Array } {
   const { horizon } = data!;
   const pixels = new Uint8Array(320 * 150);
   for (let y = 0; y < 150; y++) pixels.set(horizon.subarray(768 + y * 640 + 320, 768 + (y + 1) * 640), y * 320);
-  return { palette: horizon.subarray(0, 64 * 3), pixels };
+  return { palette: horizonPalette(), pixels };
 }
